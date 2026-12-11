@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Nova</title>
+<meta name="description" content="Nova: tu IA, con cerebro propio o con Claude.">
+<meta name="theme-color" content="#07080c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nova">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23c9d6ff'/%3E%3Cstop offset='1' stop-color='%236f86c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%2307080c'/%3E%3Crect x='12' y='12' width='40' height='40' rx='13' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='10' fill='none' stroke='%230a0e1e' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07080c;--ink:#eceef3;--soft:#a9adba;--mute:#6f7484;--line:rgba(255,255,255,.09);--acc:#9db8ff;--out:cubic-bezier(.16,1,.3,1);--io:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;letter-spacing:-.005em}
+button,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:1.5px solid var(--acc);outline-offset:3px}
+
+/* atmosphere */
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sky i{position:absolute;border-radius:50%;filter:blur(110px);will-change:transform}
+.sky i{transition:background 1.2s var(--io)}
+.sky i:nth-child(1){width:60vmax;height:40vmax;left:-10vmax;top:-12vmax;background:var(--c1,#3550b8);opacity:.6;animation:d1 40s var(--io) infinite alternate}
+.sky i:nth-child(2){width:50vmax;height:34vmax;right:-12vmax;top:10vh;background:var(--c2,#1f7a8f);opacity:.45;animation:d2 48s var(--io) infinite alternate}
+.sky i:nth-child(3){width:48vmax;height:32vmax;left:18vw;bottom:-16vmax;background:var(--c3,#6a3fa8);opacity:.45;animation:d3 54s var(--io) infinite alternate}
+@keyframes d1{to{transform:translate(14vw,8vh) rotate(8deg)}}
+@keyframes d2{to{transform:translate(-12vw,10vh) rotate(-10deg)}}
+@keyframes d3{to{transform:translate(10vw,-8vh) rotate(6deg)}}
+.vign{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%,transparent 40%,rgba(0,0,0,.55))}
+
+/* solid rounded surfaces */
+.glass{position:relative;background:#13151d;border:1px solid var(--line);box-shadow:0 18px 40px -22px rgba(0,0,0,.7);transition:border-color .4s var(--out),background .4s var(--out)}
+.glass:hover{border-color:rgba(255,255,255,.14)}
+
+.app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:auto 1fr auto;max-width:780px;margin:0 auto;padding:16px 20px 18px}
+
+header{display:flex;align-items:center;gap:6px;padding:6px 0 10px;animation:in .9s var(--out) both}
+header h1{margin:0;font-size:15px;font-weight:600;flex:1;display:flex;align-items:center;gap:10px;line-height:1;letter-spacing:-.01em}
+.mark{width:22px;height:22px;border-radius:7px;position:relative;background:linear-gradient(145deg,#c9d6ff,#6f86c9);box-shadow:0 0 0 1px rgba(255,255,255,.15) inset,0 4px 14px rgba(110,140,230,.35)}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:1.5px solid rgba(10,14,30,.7);transition:transform .8s var(--out)}
+.busy .mark::after{animation:breathe 1.6s var(--io) infinite}
+@keyframes breathe{50%{transform:scale(.55)}}
+.state{font-size:12.5px;font-weight:400;color:var(--mute);transition:opacity .4s}
+
+.ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--soft);transition:background .3s var(--out),color .3s}
+.ib:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.ib:active{background:rgba(255,255,255,.1)}
+.ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.inst{height:36px;padding:0 14px;border-radius:12px;font-size:13.5px;font-weight:500;margin-right:4px;background:var(--ink);color:#0a0b10;animation:in .6s var(--out) both;transition:transform .4s var(--out)}
+.inst:hover{transform:translateY(-1px)}
+.inst[hidden]{display:none}
+.wave{transition:opacity .35s var(--out)}
+.ib.off .wave{opacity:0}
+
+#log{overflow-y:auto;padding:12px 2px 28px;display:flex;flex-direction:column;gap:26px;mask-image:linear-gradient(transparent,#000 20px,#000 calc(100% - 32px),transparent);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+
+.hello{margin:auto 0;padding:0 4px 8vh;animation:in 1s var(--out) both}
+.hello h2{font-size:clamp(30px,5vw,42px);line-height:1.08;margin:0 0 8px;font-weight:500;letter-spacing:-.035em}
+.hello h2 span{color:var(--mute)}
+.hello h2 .ainame{color:inherit}
+.hello p{color:var(--soft);margin:0 0 28px;max-width:44ch}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.idea{text-align:left;padding:14px 16px;border-radius:16px;font-size:14px;color:var(--soft);line-height:1.45;transition:transform .5s var(--out),color .3s;animation:in .9s var(--out) both}
+.idea b{display:block;color:var(--ink);font-weight:500;margin-bottom:2px}
+.idea:hover{transform:translateY(-2px);color:var(--ink)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+
+.msg{animation:msg .7s var(--out) both;overflow-wrap:anywhere}
+@keyframes msg{from{opacity:0;transform:translateY(8px);filter:blur(4px)}}
+.me{align-self:flex-end;max-width:min(80%,560px);padding:10px 16px;border-radius:20px 20px 6px 20px;background:#1c2030}
+.ai{align-self:stretch;display:grid;grid-template-columns:22px 1fr;gap:14px;padding-right:4%}
+.ai .mark{margin-top:2px;transform:scale(.9)}
+.ai .body{color:#dfe2ea}
+.msg img{display:block;max-width:240px;max-height:240px;border-radius:12px;margin:4px 0 8px}
+.msg pre{background:rgba(0,0,0,.35);border:1px solid var(--line);padding:12px 14px;border-radius:12px;font-size:13.5px;margin:10px 0;overflow-x:auto}
+.msg code{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.9em}
+.msg p{margin:0 0 10px}.msg p:last-child{margin:0}
+.msg b{font-weight:600;color:var(--ink)}
+.err{color:#f2a8b5}
+.body .fresh{animation:fade .5s var(--out) both}
+@keyframes fade{from{opacity:0}}
+.think{display:flex;gap:5px;padding-top:9px}
+.think i{width:5px;height:5px;border-radius:50%;background:var(--soft);animation:pulse 1.4s var(--io) infinite}
+.think i:nth-child(2){animation-delay:.18s}.think i:nth-child(3){animation-delay:.36s}
+@keyframes pulse{0%,100%{opacity:.2}50%{opacity:.9}}
+
+/* composer */
+.dock{position:relative;animation:in 1s .08s var(--out) both}
+.composer{border-radius:24px;padding:8px;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:4px;transition:box-shadow .6s var(--out),background .6s var(--out)}
+.composer:focus-within{background:#171a24;box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 0 0 1px rgba(157,184,255,.18),0 24px 60px -20px rgba(0,0,0,.7)}
+textarea{background:none;border:0;outline:0;resize:none;font-size:16px;padding:9px 6px;max-height:200px;line-height:1.5;display:block;width:100%}
+textarea::placeholder{color:var(--mute)}
+textarea:focus-visible{outline:none}
+.plus{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--soft);transition:background .4s var(--out),color .3s}
+.plus:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.plus svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;transition:transform .6s var(--out)}
+.plus.open{background:rgba(255,255,255,.1);color:var(--ink)}
+.plus.open svg{transform:rotate(45deg)}
+.send{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#0a0b10;transition:transform .5s var(--out),opacity .4s var(--out),background .4s}
+.send svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.send:disabled{opacity:.18;transform:scale(.92);cursor:default}
+.send:not(:disabled):hover{transform:scale(1.05)}
+.send:not(:disabled):active{transform:scale(.96)}
+.send .ico{transition:transform .5s var(--out),opacity .3s}
+.send.stop{background:#dfe2ea}
+
+/* Vivo-style popovers: grow out of the button with a soft spring, dim and blur the rest, items cascade in */
+:root{--spring:cubic-bezier(.2,1,.3,1.05)}
+@supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.034 1.9%,.135 4%,.523 10.9%,.739 15.5%,.888 20.2%,.974 24.6%,1.025 29.4%,1.044 33.5%,1.047 37.6%,1.037 42.6%,1.008 52.9%,.996 62.4%,.996 74%,1)}}
+.pop{position:absolute;padding:6px;border-radius:24px;background:#1c1f2b;border:1px solid rgba(255,255,255,.08);box-shadow:0 26px 60px -14px rgba(0,0,0,.75),0 2px 10px rgba(0,0,0,.3);opacity:0;transform:scale(.3);filter:blur(10px);visibility:hidden;pointer-events:none;transition:transform .32s var(--out),opacity .2s var(--out),filter .25s,visibility 0s .32s}
+.pop.show{opacity:1;transform:none;filter:none;visibility:visible;pointer-events:auto;transition:transform .7s var(--spring),opacity .2s var(--out),filter .4s var(--out),visibility 0s}
+.mi{display:flex;width:100%;align-items:center;gap:13px;padding:11px 14px;border-radius:18px;font-size:14.5px;min-height:46px;text-align:left;color:#d7dae3;position:relative;isolation:isolate;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .12s,transform .3s var(--out),color .2s}
+.pop.show .mi{opacity:1;transform:none;transition:opacity .35s var(--out),transform .65s var(--spring),color .2s;transition-delay:calc(var(--i,0) * 45ms + 50ms)}
+.mi::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.07);z-index:-1;opacity:0;transform:scale(.92);transition:opacity .25s,transform .45s var(--spring),background .2s}
+.mi:hover::before{opacity:1;transform:none}
+.mi:active::before{opacity:1;background:rgba(255,255,255,.14);transform:scale(.97)}
+.mi svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.85}
+.mi.red{color:#f2a8b5}
+.pop hr{border:0;height:1px;background:rgba(255,255,255,.07);margin:4px 12px}
+#menu{left:0;bottom:calc(100% + 10px);width:min(250px,calc(100vw - 40px));transform-origin:29px calc(100% + 39px)}
+#dmenu{right:0;top:calc(100% + 4px);width:240px;transform-origin:calc(100% - 20px) -26px}
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(4,5,9,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .4s var(--out)}
+.scrim.on{opacity:1;pointer-events:auto}
+.lift{z-index:30!important}
+.ib,.plus{position:relative;isolation:isolate}
+.ib::before,.plus::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.13);z-index:-1;opacity:0;transform:scale(.5);transition:opacity .35s,transform .55s var(--spring)}
+.ib:active::before,.plus:active::before,.ib[aria-expanded=true]::before,.plus.open::before{opacity:1;transform:none;transition-duration:.15s,.35s}
+.ib[aria-expanded=true]{color:var(--ink)}
+/* the three dots squeeze when pressed, then stretch and cross into an x */
+.dotsx path{fill:none;stroke:currentColor;stroke-width:3.3;stroke-linecap:round;transition:d .65s var(--spring),stroke-width .5s var(--spring),opacity .3s var(--out)}
+.dotsx .d1{d:path("M12 5L12 5")}
+.dotsx .d2{d:path("M12 12L12 12")}
+.dotsx .d3{d:path("M12 19L12 19");transition-delay:.04s}
+#dots:active .d1{d:path("M12 7.5L12 7.5")}
+#dots:active .d3{d:path("M12 16.5L12 16.5")}
+#dots:active path{transition-duration:.18s;transition-delay:0s}
+#dots[aria-expanded=true] .d1{d:path("M7 7L17 17");stroke-width:2}
+#dots[aria-expanded=true] .d2{d:path("M12 12L12 12");stroke-width:0;opacity:0}
+#dots[aria-expanded=true] .d3{d:path("M17 7L7 17");stroke-width:2}
+
+/* header controls */
+header{position:relative;z-index:6}
+.dock{z-index:5}
+.pill{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 11px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--soft);border:1px solid var(--line);background:#13151d;transition:color .3s,border-color .3s,transform .4s var(--out)}
+.pill:hover{color:var(--ink);border-color:rgba(255,255,255,.18);transform:translateY(-1px)}
+.pill svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.sheet{right:0;top:calc(100% + 4px);width:min(320px,calc(100vw - 24px));padding:18px;transform-origin:calc(100% - 20px) -26px}
+.sheet>*{opacity:0;transform:translateY(8px);transition:opacity .12s,transform .3s var(--out)}
+.sheet.show>*{opacity:1;transform:none;transition:opacity .35s var(--out),transform .65s var(--spring);transition-delay:calc(var(--i,0) * 45ms + 70ms)}
+.sheet h3{margin:0 0 10px;font-size:15px;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.row small{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
+.row.col{flex-direction:column;align-items:stretch}
+.sw{width:44px;height:26px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;flex:none;transition:background .35s var(--out)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .45s var(--out)}
+.sw[aria-checked=true]{background:#5b7be0}
+.sw[aria-checked=true]::after{transform:translateX(18px)}
+.sws{display:flex;gap:10px;margin-top:10px}
+.swatch{flex:1;height:44px;border-radius:14px;border:2px solid transparent;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);transition:transform .4s var(--out),border-color .3s}
+.swatch:hover{transform:translateY(-2px)}
+.swatch[aria-pressed=true]{border-color:#fff}
+.danger{width:100%;margin-top:6px;padding:11px;border-radius:14px;font-size:14px;color:#f2a8b5;background:rgba(242,168,181,.08);transition:background .3s}
+.danger:hover{background:rgba(242,168,181,.15)}
+body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
+.tray{display:flex;gap:8px;padding:4px 6px 2px}
+.tray:empty{display:none}
+.thumb{position:relative;width:56px;height:56px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line);animation:msg .5s var(--out) both}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb button{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center;opacity:0;transition:opacity .25s}
+.thumb:hover button,.thumb button:focus-visible{opacity:1}
+.thumb button svg{width:10px;height:10px;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
+.thumb.out{transition:transform .35s var(--out),opacity .3s;transform:scale(.8);opacity:0}
+.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 0 0}
+.drop{position:fixed;inset:12px;z-index:5;display:grid;place-items:center;border-radius:24px;border:1px dashed rgba(255,255,255,.25);background:rgba(7,8,12,.55);backdrop-filter:blur(10px);font-size:15px;color:var(--soft);opacity:0;pointer-events:none;transition:opacity .35s var(--out)}
+.drop.on{opacity:1}
+
+/* liquid motion: soft spring, squish on press, stretch while moving */
+:root{--liquid:cubic-bezier(.2,.9,.3,1.08)}
+@supports (transition-timing-function:linear(0,1)){:root{--liquid:linear(0,.006,.025 2.8%,.101 6.1%,.539 18.9%,.721 25.3%,.849 31.5%,.937 38.1%,.968 41.8%,.991 45.7%,1.006 50.1%,1.015 55%,1.017 63.9%,1.001 85.9%,1)}}
+.pill,.ib,.idea,.swatch,.send,.plus,.inst,.danger{transition:transform .8s var(--liquid),background .3s,color .3s,border-color .3s,opacity .4s}
+.idea{animation-fill-mode:backwards}
+.idea:hover{transform:translateY(-3px)}
+.pill:active,.ib:active,.idea:active,.swatch:active,.inst:active,.danger:active,.plus:active,.send:not(:disabled):active{transform:scale(.92);transition-duration:.15s}
+.sw::after{transition:transform .7s var(--liquid),width .3s var(--out)}
+.sw:active::after{width:27px}
+.sw[aria-checked=true]:active::after{transform:translateX(11px)}
+.me{transform-origin:100% 100%;animation:rise .7s var(--spring) both}
+@keyframes rise{0%{opacity:0;transform:translateY(18px) scale(.9);filter:blur(6px)}35%{opacity:1}100%{opacity:1;transform:none;filter:none}}
+.thumb{animation:rise .6s var(--spring) both}
+
+/* name field, memory panel, memory chip */
+.tin,.madd input{height:34px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;outline:none;transition:border-color .3s,background .3s}
+.tin{width:130px}
+.tin:focus,.madd input:focus{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
+.msub{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--mute)}
+.motor{margin:12px 0 0;font-size:11.5px;color:var(--mute);text-align:center}
+.mems{list-style:none;margin:0;padding:0;max-height:min(260px,40vh);overflow:auto}
+.mems li{display:flex;align-items:flex-start;gap:8px;padding:8px 2px 8px 10px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5;color:var(--soft)}
+.mems li span{flex:1;padding-top:3px}
+.mems li button{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--mute);flex:none;transition:background .25s,color .25s}
+.mems li button:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.mems li button svg{width:12px;height:12px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.mems li.in{animation:rise .6s var(--spring) both}
+.mems li.out{animation:memout .32s var(--out) forwards}
+@keyframes memout{to{opacity:0;transform:translateX(16px) scale(.96)}}
+.mems:empty::before{content:"Todavía no recuerda nada de ti. Cuéntale cosas en el chat o añádelas aquí.";display:block;padding:12px 10px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.madd{display:flex;gap:8px;margin:10px 0 4px}
+.madd input{flex:1;min-width:0}
+.madd button{width:34px;height:34px;border-radius:12px;background:#f2f3f7;color:#0b0d14;display:grid;place-items:center;flex:none}
+.madd button svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.memchip{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 12px 6px 10px;border-radius:999px;font-size:12.5px;line-height:1.4;color:var(--soft);background:rgba(120,150,255,.09);border:1px solid rgba(140,165,255,.2);cursor:pointer;position:relative;overflow:hidden;text-align:left;animation:rise .7s var(--spring) both}
+.memchip::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.16) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 1.4s .35s var(--out) forwards;pointer-events:none}
+@keyframes sweep{to{transform:translateX(100%)}}
+.memchip svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.memchip.forgot{background:rgba(255,255,255,.05);border-color:var(--line)}
+
+/* brain: download bar, picker cards, boot card, brain switch */
+.bar{position:fixed;left:0;top:0;height:2px;width:var(--p,0%);z-index:40;background:linear-gradient(90deg,var(--c1,#3550b8),var(--acc),var(--c3,#6a3fa8));box-shadow:0 0 12px rgba(157,184,255,.6);opacity:0;transition:width .5s var(--out),opacity .5s}
+.bar.on{opacity:1}
+.brains{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.brain{text-align:left;padding:16px;border-radius:18px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft);line-height:1.45;animation:in .9s var(--out) both;transition:transform .8s var(--spring),border-color .3s}
+.brain:hover{transform:translateY(-3px)}
+.brain:active{transform:scale(.96)}
+.brain b{color:var(--ink);font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brain em{font-style:normal;font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:rgba(157,184,255,.14);color:var(--acc)}
+.brain small{color:var(--mute);font-size:12.5px;margin-top:4px}
+.boot{padding:18px;border-radius:18px;display:grid;gap:10px;max-width:460px;animation:in .8s var(--out) both}
+.boot b{font-weight:500}
+.track{height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--c1,#3550b8),var(--acc));transition:width .5s var(--out)}
+.boot small{color:var(--mute);font-size:12.5px;min-height:1.2em}
+.seg{display:flex;gap:8px;margin-top:10px}
+.seg button{flex:1;height:40px;border-radius:12px;font-size:13px;color:var(--soft);background:rgba(255,255,255,.05);border:1px solid var(--line);transition:transform .8s var(--spring),background .3s,color .3s,border-color .3s}
+.seg button:active{transform:scale(.94)}
+.seg button[aria-pressed=true]{background:#f2f3f7;color:#0b0d14;border-color:transparent}
+.waking .seg{pointer-events:none;opacity:.5}
+.ghost{width:100%;margin-top:8px;padding:10px;border-radius:14px;font-size:13.5px;color:var(--soft);background:rgba(255,255,255,.05);transition:background .3s}
+.ghost:hover{background:rgba(255,255,255,.09)}
+.waking .mark::after{animation:breathe 1.6s var(--io) infinite}
+#sheet{max-height:calc(100vh - 90px);overflow:auto}
+#sheet:not(.onc) .cl{display:none}
+.tin.key{width:170px}
+.row a,.ckey a{color:var(--acc)}
+.ckey{padding:18px;border-radius:18px;display:grid;gap:10px;max-width:480px;animation:in .8s var(--out) both}
+.ckey b{font-weight:600;font-size:15px}
+.ckey small{color:var(--mute);font-size:13px;line-height:1.5}
+.ckey form{display:flex;gap:8px;margin-top:4px}
+.ckey .tin{flex:1;min-width:0;width:auto}
+.ckey form button{height:34px;padding:0 16px;border-radius:12px;background:#f2f3f7;color:#0b0d14;font-size:14px;font-weight:500;transition:transform .8s var(--spring),opacity .3s}
+.ckey form button:active{transform:scale(.94)}
+.ckey form button:disabled{opacity:.55}
+.back{margin-top:16px;font-size:13.5px;color:var(--soft);transition:color .3s}
+.back:hover{color:var(--ink)}
+
+@media(max-width:600px){.app{padding:10px 12px 12px}.me{max-width:88%}.ai{gap:10px;padding-right:0}}
+/* phones: the real visible height, room for the notch and the home bar, no zoom on focus */
+.app{height:100dvh}
+#sheet{max-height:calc(100dvh - 90px)}
+html{-webkit-tap-highlight-color:transparent}
+.mi[hidden]{display:none}
+@media(max-width:600px){
+  .app{padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .tin,.madd input{font-size:16px}
+  .hello h2{font-size:30px}
+  .hello p{margin-bottom:20px}
+  .pill{padding:0 12px 0 10px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="vign" aria-hidden="true"></div>
+<div class="bar" id="bar"></div>
+
+<div class="app" id="app">
+  <div class="scrim" id="scrim"></div>
+  <header>
+    <h1><span class="mark" aria-hidden="true"></span>Aurora <span class="state" id="state"></span></h1>
+    <button class="pill" id="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuevo chat</button>
+    <button class="ib" id="dots" title="Menú" aria-label="Menú" aria-expanded="false"><svg viewBox="0 0 24 24" class="dotsx"><path class="d1" d="M12 5L12 5"/><path class="d2" d="M12 12L12 12"/><path class="d3" d="M12 19L12 19"/></svg></button>
+    <div class="pop" id="dmenu" role="menu">
+      <button class="mi" role="menuitem" style="--i:0" id="dInst" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar app</button>
+      <button class="mi" role="menuitem" style="--i:0" id="dNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuevo chat</button>
+      <button class="mi" role="menuitem" style="--i:1" id="dCopy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h9"/></svg>Copiar conversación</button>
+      <button class="mi" role="menuitem" style="--i:2" id="dMem"><svg viewBox="0 0 24 24"><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3 3 0 0 0 7 17.5a2.5 2.5 0 0 0 5 .5V5.5a2 2 0 0 0-3-1z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3 3 0 0 1-3 4.8 2.5 2.5 0 0 1-5 .5"/></svg>Memoria</button>
+      <button class="mi" role="menuitem" style="--i:3" id="dSet"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
+      <hr>
+      <button class="mi red" role="menuitem" style="--i:4" id="dWipe"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Borrar historial</button>
+    </div>
+    <div class="pop sheet" id="sheet" role="dialog" aria-label="Ajustes">
+      <h3 style="--i:0">Ajustes</h3>
+      <div class="row" style="--i:1"><span>Nombre de la IA<small>Cómo quieres que se llame</small></span><input class="tin" id="nameIn" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Nombre de la IA"></div>
+      <div class="row" style="--i:2"><span>Sonido<small>Tonos suaves al enviar y al terminar</small></span><button class="sw" id="snd" role="switch" aria-checked="true" aria-label="Sonido"></button></div>
+      <div class="row" style="--i:3"><span>Animaciones<small>Movimiento del fondo y transiciones</small></span><button class="sw" id="anim" role="switch" aria-checked="true" aria-label="Animaciones"></button></div>
+      <div class="row col" style="--i:4"><span>Color de la aurora</span><div class="sws" id="sws"></div></div>
+      <div class="row col" style="--i:5"><span>Cerebro<small id="motor">Todavía no hay cerebro cargado.</small></span><div class="seg" id="brainSeg"></div></div>
+      <div class="row cl" style="--i:6"><span>Clave de Claude<small>Se guarda solo en este dispositivo. <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">Crear una clave</a></small></span><input class="tin key" id="ckey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Clave de API de Claude"></div>
+      <div class="row col cl" style="--i:7"><span>Modelo de Claude<small>Opus es el más listo; Haiku, el más barato.</small></span><div class="seg" id="cSeg"></div></div>
+      <button class="danger" style="--i:8" id="wipe">Borrar todo el historial</button>
+      <button class="ghost" style="--i:9" id="free">Liberar espacio: borrar los cerebros descargados que no uso</button>
+    </div>
+    <div class="pop sheet" id="memp" role="dialog" aria-label="Memoria">
+      <h3 style="--i:0">Memoria de <span class="ainame"></span></h3>
+      <p class="msub" style="--i:1" id="msub">Lo que recuerda de ti entre conversaciones. Se guarda solo en este dispositivo.</p>
+      <ul class="mems" id="mems" style="--i:2"></ul>
+      <form class="madd" id="madd" style="--i:3"><input id="mnew" maxlength="200" autocomplete="off" placeholder="Añade algo para que lo recuerde" aria-label="Nuevo recuerdo"><button aria-label="Añadir recuerdo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>
+      <button class="danger" style="--i:4" id="mwipe">Borrar toda la memoria</button>
+    </div>
+  </header>
+
+  <main id="log" aria-live="polite"></main>
+
+  <div class="dock">
+    <form class="composer glass" id="form">
+      <div class="pop" id="menu" role="menu">
+        <button type="button" class="mi" role="menuitem" style="--i:1" id="mIdea"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Sorpréndeme</button>
+        <button type="button" class="mi red" role="menuitem" style="--i:0" id="mClear"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Borrar conversación</button>
+      </div>
+      <button type="button" class="plus" id="plus" aria-label="Más opciones" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div>
+        <div class="tray" id="tray"></div>
+        <textarea id="inp" rows="1" placeholder="Escribe un mensaje" aria-label="Mensaje"></textarea>
+      </div>
+      <button type="submit" class="send" id="send" aria-label="Enviar" disabled></button>
+    </form>
+    <p class="note" id="note"><span class="ainame"></span> puede equivocarse.</p>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const log = $('log'), inp = $('inp'), send = $('send'), plus = $('plus'), menu = $('menu'), tray = $('tray'), app = $('app');
+const KEY = 'nova-local-v1';
+const ICON_SEND = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+const ICON_STOP = '<svg class="ico" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></svg>';
+const MARK = '<span class="mark" aria-hidden="true"></span>';
+let msgs = [], pending = [], busy = false, ctrl = null, soundOn = true;
+
+try { msgs = JSON.parse(localStorage.getItem(KEY) || '[]'); soundOn = localStorage.getItem(KEY + '-snd') !== '0'; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(msgs.map(m => ({ role: m.role, text: m.text })))); } catch (e) {} };
+
+/* sound: soft, short, low */
+let ac = null;
+const tone = (notes, { type = 'sine', step = .06, gain = .05, rel = .35 } = {}) => {
+  if (!soundOn) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t0 = ac.currentTime, lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(ac.destination);
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * step;
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + rel);
+      o.connect(g).connect(lp); o.start(t); o.stop(t + rel + .05);
+    });
+  } catch (e) {}
+};
+const S = {
+  open: () => tone([880], { gain: .035, rel: .12 }),
+  close: () => tone([660], { gain: .03, rel: .1 }),
+  send: () => tone([587, 880], { step: .05, gain: .045, rel: .22 }),
+  done: () => tone([659, 988], { step: .09, gain: .04, rel: .6 }),
+  attach: () => tone([784], { gain: .04, rel: .18 }),
+  err: () => tone([392, 330], { type: 'triangle', step: .1, gain: .04, rel: .4 }),
+  mem: () => tone([784, 1175], { step: .08, gain: .032, rel: .5 }),
+};
+/* settings */
+const store = (k, v) => { try { localStorage.setItem(KEY + '-' + k, v); } catch (e) {} };
+const load = k => { try { return localStorage.getItem(KEY + '-' + k); } catch (e) { return null; } };
+const sndBtn = $('snd'), animBtn = $('anim'), sheet = $('sheet'), dots = $('dots'), dmenu = $('dmenu'), scrim = $('scrim');
+sndBtn.setAttribute('aria-checked', soundOn);
+sndBtn.onclick = () => { soundOn = !soundOn; sndBtn.setAttribute('aria-checked', soundOn); store('snd', soundOn ? '1' : '0'); if (soundOn) S.open(); };
+let animOn = load('anim') !== '0';
+const applyAnim = () => { document.body.classList.toggle('calm', !animOn); animBtn.setAttribute('aria-checked', animOn); };
+animBtn.onclick = () => { animOn = !animOn; store('anim', animOn ? '1' : '0'); applyAnim(); S.open(); };
+applyAnim();
+const PALETTES = [
+  ['Noche', '#3550b8', '#1f7a8f', '#6a3fa8'],
+  ['Atardecer', '#b8486a', '#c47a2c', '#6a3fa8'],
+  ['Bosque', '#1f7a5a', '#3d8f8f', '#2f5a8a'],
+];
+let pal = Math.min(+(load('pal') || 0), PALETTES.length - 1) || 0;
+const applyPal = () => {
+  const p = PALETTES[pal], r = document.documentElement.style;
+  r.setProperty('--c1', p[1]); r.setProperty('--c2', p[2]); r.setProperty('--c3', p[3]);
+  $('sws').querySelectorAll('.swatch').forEach((b, i) => b.setAttribute('aria-pressed', i === pal));
+};
+$('sws').innerHTML = PALETTES.map(p => `<button class="swatch" style="background:linear-gradient(135deg,${p[1]},${p[2]},${p[3]})">${p[0]}</button>`).join('');
+$('sws').querySelectorAll('.swatch').forEach((b, i) => b.onclick = () => { pal = i; store('pal', i); applyPal(); S.attach(); });
+applyPal();
+
+/* the AI's own name */
+let aiName = (load('name') || 'Nova').trim().slice(0, 24) || 'Nova';
+const nameIn = $('nameIn');
+const applyName = () => { document.querySelectorAll('.ainame').forEach(e => { e.textContent = aiName; }); nameIn.value = aiName; };
+nameIn.addEventListener('change', () => { aiName = nameIn.value.trim().slice(0, 24) || 'Nova'; store('name', aiName); applyName(); S.attach(); });
+nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
+applyName();
+
+/* its own memory, kept on this PC only */
+const MAX_MEM = 80;
+const memsEl = $('mems'), memp = $('memp');
+let mem = [], memCol = null, memDrawn = false;
+try { mem = JSON.parse(load('mem') || '[]').filter(m => m && m.id && m.text); } catch (e) {}
+const keepLocal = () => store('mem', JSON.stringify(mem));
+const memFail = e => { if (e && e.code === 'quota_exceeded') toast('La memoria está llena: borra algunos recuerdos.'); };
+const memRow = (m, fresh) => {
+  const li = document.createElement('li'); li.dataset.id = m.id; if (fresh) li.className = 'in';
+  const s = document.createElement('span'); s.textContent = m.text;
+  const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Olvidar esto');
+  b.innerHTML = '<svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
+  b.onclick = () => forget(m.id);
+  li.append(s, b); return li;
+};
+const renderMem = () => {
+  const want = new Set(mem.map(m => m.id));
+  memsEl.querySelectorAll('li').forEach(li => { if (!want.has(li.dataset.id) && !li.classList.contains('out')) li.remove(); });
+  const have = new Set([...memsEl.querySelectorAll('li')].map(li => li.dataset.id));
+  mem.forEach(m => { if (!have.has(m.id)) memsEl.appendChild(memRow(m, memDrawn)); });
+  memDrawn = true;
+};
+const forget = (id, quiet) => {
+  if (!mem.some(x => x.id === id)) return;
+  mem = mem.filter(x => x.id !== id); keepLocal();
+  const li = memsEl.querySelector(`li[data-id="${CSS.escape(id)}"]`);
+  if (li) { li.classList.add('out'); setTimeout(() => li.remove(), 320); }
+  if (memCol) memCol.doc(id).delete().catch(memFail);
+  if (!quiet) S.close();
+};
+const remember = text => {
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!text || mem.some(m => m.text.toLowerCase() === text.toLowerCase())) return null;
+  const m = { id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, at: Date.now() };
+  mem.push(m);
+  while (mem.length > MAX_MEM) forget(mem[0].id, true);
+  keepLocal(); renderMem();
+  if (memCol) memCol.doc(m.id).set({ text: m.text, at: m.at }).catch(memFail);
+  return m;
+};
+const forgetText = v => {
+  const q = v.toLowerCase();
+  const m = mem.find(x => x.text.toLowerCase() === q) || mem.find(x => x.text.toLowerCase().includes(q) || q.includes(x.text.toLowerCase()));
+  if (!m) return null;
+  forget(m.id, true); return m.text;
+};
+renderMem();
+$('madd').onsubmit = e => { e.preventDefault(); const inpM = $('mnew'); if (remember(inpM.value)) { inpM.value = ''; S.mem(); } };
+$('mwipe').onclick = () => { [...mem].forEach(m => forget(m.id, true)); S.close(); };
+
+/* popovers: one open at a time, each grows from its own button over a dimmed, blurred page */
+const header = document.querySelector('header'), dock = document.querySelector('.dock');
+const POPS = { menu: [menu, plus, dock], dmenu: [dmenu, dots, header], sheet: [sheet, dots, header], memp: [memp, dots, header] };
+let openPop = null;
+const closePop = (quiet = false) => {
+  if (!openPop) return;
+  const [el, btn, host] = POPS[openPop];
+  el.classList.remove('show'); btn.setAttribute('aria-expanded', 'false');
+  plus.classList.remove('open'); scrim.classList.remove('on');
+  openPop = null;
+  setTimeout(() => { if (!openPop || POPS[openPop][2] !== host) host.classList.remove('lift'); }, 340);
+  if (!quiet) S.close();
+};
+const openPopup = name => {
+  if (openPop === name) return closePop();
+  const wasOpen = !!openPop;
+  closePop(true);
+  const [el, btn, host] = POPS[name];
+  host.classList.add('lift'); scrim.classList.add('on');
+  el.classList.add('show'); btn.setAttribute('aria-expanded', 'true');
+  if (name === 'menu') plus.classList.add('open');
+  openPop = name;
+  if (!wasOpen) S.open();
+};
+scrim.onclick = () => closePop();
+dots.onclick = () => openPopup(openPop === 'sheet' || openPop === 'memp' ? openPop : 'dmenu');
+$('dNew').onclick = () => { closePop(); clearChat(); };
+$('dSet').onclick = () => { closePop(true); setTimeout(() => openPopup('sheet'), 140); };
+$('dMem').onclick = () => { closePop(true); setTimeout(() => openPopup('memp'), 140); };
+$('dWipe').onclick = () => { closePop(); clearChat(); };
+$('dCopy').onclick = () => {
+  closePop();
+  const text = msgs.map(m => (m.role === 'user' ? 'Tú: ' : aiName + ': ') + m.text).join('\n\n');
+  if (!text) return toast('Todavía no hay nada que copiar.');
+  navigator.clipboard.writeText(text).then(() => toast('Conversación copiada.'), () => toast('No se pudo copiar.'));
+};
+$('wipe').onclick = () => { closePop(); clearChat(); };
+
+/* Nova's brain, of two kinds:
+   - its own: an open model (Qwen) that runs on this PC's graphics card through WebGPU, using WebLLM.
+     Downloaded once, then kept in the browser and run offline. Claude is not involved.
+   - or Claude, if the user picks it: Anthropic's model over the internet, with the user's own API key. */
+const LIB = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
+/* phones get small brains that fit in their memory; computers get the big ones */
+const PHONE = !!(navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const DEV = PHONE ? 'tu móvil' : 'tu PC', THIS = PHONE ? 'este móvil' : 'este PC';
+const BRAINS = [
+  { key: 'lista', pc: 1, name: 'Lista', desc: 'La más inteligente. Tu gráfica puede con ella.', size: '5 GB', ids: ['Qwen3.5-9B-q4f16_1-MLC', 'Qwen3-8B-q4f16_1-MLC', 'Qwen2.5-7B-Instruct-q4f16_1-MLC'] },
+  { key: 'media', pc: 1, name: 'Equilibrada', desc: 'Lista y más rápida de descargar.', size: '2,5 GB', ids: ['Qwen3.5-4B-q4f16_1-MLC', 'Qwen3-4B-q4f16_1-MLC', 'Qwen2.5-3B-Instruct-q4f16_1-MLC'] },
+  { key: 'mini', phone: 1, name: 'Mini', desc: 'Hecha para el móvil. Rápida, aunque se equivoca más.', size: '500 MB', ids: ['Qwen3.5-0.8B-q4f16_1-MLC', 'Qwen3-0.6B-q4f16_1-MLC', 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC'] },
+  { key: 'ligera', pc: 1, phone: 1, name: 'Ligera', desc: PHONE ? 'Más lista. Solo para móviles potentes.' : 'Para probar ya. Se equivoca más.', size: '1,3 GB', ids: ['Qwen3.5-2B-q4f16_1-MLC', 'Qwen3-1.7B-q4f16_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC'], phoneIds: ['Qwen3-1.7B-q4f16_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC'] },
+];
+const SHOWN = BRAINS.filter(b => PHONE ? b.phone : b.pc);
+let webllm = null, engine = null, engineId = null, waking = null, ready = false, bootErr = null;
+let brainKey = (load('brain') === 'claude' || BRAINS.some(b => b.key === load('brain'))) ? load('brain') : null;
+const onClaude = () => brainKey === 'claude';
+const brainOf = k => BRAINS.find(b => b.key === k) || null;
+const SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm';
+const CLAUDES = [
+  { id: 'claude-opus-5-5', name: 'Opus', full: 'Claude Opus 5.5', tip: 'El más listo · 4 $ entrada / 20 $ salida por millón de tokens' },
+  { id: 'claude-sonnet-5-5', name: 'Sonnet', full: 'Claude Sonnet 5.5', tip: 'Rápido y listo · 2 $ / 10 $ por millón de tokens' },
+  { id: 'claude-haiku-5-5', name: 'Haiku', full: 'Claude Haiku 5.5', tip: 'El más barato · 0,10 $ / 0,50 $ por millón de tokens' },
+];
+const claudeOf = id => CLAUDES.find(c => c.id === id) || CLAUDES[0];
+let SDKmod = null, claude = null, claudeKey = load('ckey') || '', cModel = claudeOf(load('cmodel')).id;
+const sdk = async () => SDKmod || (SDKmod = await import(SDK));
+const claudeClient = async () => { await sdk(); return claude || (claude = new SDKmod.default({ apiKey: claudeKey, dangerouslyAllowBrowser: true })); };
+const lib = async () => webllm || (webllm = await import(LIB));
+const appCfg = () => ({ ...webllm.prebuiltAppConfig, cacheBackend: 'indexeddb' });
+const pickId = b => { const have = new Set(webllm.prebuiltAppConfig.model_list.map(m => m.model_id)); return ((PHONE && b.phoneIds) || b.ids).find(id => have.has(id)) || null; };
+const pretty = id => (id || '').replace(/-q4f16_1-MLC$/, '').replace(/-Instruct$/, '').replace(/-/g, ' ');
+const motorText = () => onClaude() ? (claudeKey ? `Usa ${claudeOf(cModel).full} por internet con tu clave. Se paga según lo que uses.` : 'Falta tu clave de API de Claude.') : ready ? `Funciona en ${DEV} con ${pretty(engineId)}, un modelo abierto. No usa Claude.` : bootErr ? 'No se pudo cargar este cerebro.' : brainKey ? 'Cargando el cerebro…' : 'Todavía no hay cerebro elegido.';
+const why = err => {
+  const m = String((err && (err.message || err)) || '');
+  if (err && err.code === 'nogpu') return PHONE
+    ? 'Este navegador no deja usar la gráfica del móvil. Usa Claude como cerebro, o abre Nova en Chrome (Android) o Safari (iPhone) actualizados.'
+    : 'Este navegador no puede usar tu tarjeta gráfica. Abre Nova con Microsoft Edge o Google Chrome actualizados.';
+  if (err && err.code === 'nomodel') return 'Este cerebro no está disponible. Elige otro en Ajustes.';
+  if (/memory|OOM|device (was )?lost|allocation|maxStorageBufferBindingSize|limit/i.test(m)) return PHONE
+    ? 'Tu móvil no tiene memoria suficiente para este cerebro. Prueba la Mini o usa Claude.'
+    : 'La tarjeta gráfica se quedó sin memoria. Prueba un cerebro más ligero en Ajustes.';
+  if (/fetch|network|Failed to load|NetworkError|import/i.test(m)) return 'No pude descargar el cerebro. Revisa tu conexión a internet y vuelve a intentarlo.';
+  if (/context window|ContextWindow/i.test(m)) return 'La conversación es demasiado larga para mi cerebro. Empieza un chat nuevo.';
+  return 'Algo falló: ' + m.slice(0, 160);
+};
+const bar = $('bar');
+const setLoad = (p, text = '') => {
+  if (onClaude()) return;
+  const pct = Math.max(0, Math.min(100, Math.round((p || 0) * 100)));
+  const dl = /Fetching/i.test(text), mb = /(\d+(?:\.\d+)?)\s*MB/i.exec(text);
+  const what = dl ? 'Descargando mi cerebro' : /Loading/i.test(text) ? 'Cargándolo en la gráfica' : 'Preparando';
+  bar.style.setProperty('--p', Math.max(pct, 2) + '%'); bar.classList.add('on');
+  $('state').textContent = `${what.toLowerCase()} · ${pct}%`;
+  const t = $('bootT');
+  if (t) {
+    t.textContent = `${what}… ${pct}%`; $('bootBar').style.width = pct + '%';
+    $('bootS').textContent = mb ? `${Math.round(+mb[1]).toLocaleString('es')} MB ${dl ? 'descargados. Solo pasa la primera vez.' : 'cargados.'}` : '';
+  }
+};
+const settle = () => {
+  bar.classList.remove('on'); app.classList.remove('waking'); $('state').textContent = ''; $('motor').textContent = motorText(); drawSeg(); sync();
+  if (!toast.on) { $('note').innerHTML = noteHtml(); applyName(); }
+};
+const wake = key => {
+  const b = brainOf(key);
+  ready = false; bootErr = null; app.classList.add('waking'); $('motor').textContent = motorText(); sync();
+  return waking = (async () => {
+    if (!b) throw Object.assign(new Error('nomodel'), { code: 'nomodel' });
+    if (!navigator.gpu) throw Object.assign(new Error('nogpu'), { code: 'nogpu' });
+    setLoad(0);
+    await lib();
+    const id = pickId(b);
+    if (!id) throw Object.assign(new Error('nomodel'), { code: 'nomodel' });
+    if (!(engine && engineId === id)) {
+      if (engine) { try { await engine.unload(); } catch (e) {} engine = null; engineId = null; }
+      engine = await webllm.CreateMLCEngine(id, { appConfig: appCfg(), initProgressCallback: r => setLoad(r.progress, r.text) });
+      engineId = id;
+    }
+    return engine;
+  })().then(eng => {
+    if (brainKey !== key) { if (onClaude()) dropLocal(); return eng; }   // the user switched brains meanwhile
+    ready = true; settle();
+    if (log.querySelector('.hello')) hello();
+    toast(`${aiName} está lista. Ya funciona sin internet.`); S.done();
+    return eng;
+  }, err => {
+    if (brainKey !== key) { waking = null; throw err; }
+    waking = null; bootErr = why(err); settle();
+    if (log.querySelector('.hello')) hello(); else toast(bootErr);
+    S.err(); throw err;
+  });
+};
+const choose = key => {
+  if (key === brainKey && (ready || waking)) return;
+  brainKey = key; store('brain', key); drawSeg();
+  if (key === 'claude') return useClaude();
+  if (log.querySelector('.hello')) { bootErr = null; ready = false; hello(); }
+  wake(key).catch(() => {});
+};
+const drawSeg = () => {
+  $('brainSeg').innerHTML = [...SHOWN.map(b => [b.key, b.name]), ['claude', 'Claude']].map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === brainKey}">${n}</button>`).join('');
+  $('brainSeg').querySelectorAll('button').forEach(x => x.onclick = () => {
+    const stay = x.dataset.k === 'claude' && !claudeKey;   // keep Ajustes open so the key can be pasted
+    if (!stay) closePop();
+    choose(x.dataset.k);
+    if (stay) setTimeout(() => $('ckey').focus(), 80);
+  });
+  $('cSeg').innerHTML = CLAUDES.map(c => `<button type="button" data-m="${c.id}" title="${c.tip}" aria-pressed="${c.id === cModel}">${c.name}</button>`).join('');
+  $('cSeg').querySelectorAll('button').forEach(x => x.onclick = () => { cModel = x.dataset.m; store('cmodel', cModel); drawSeg(); $('motor').textContent = motorText(); S.attach(); });
+  sheet.classList.toggle('onc', onClaude());
+};
+drawSeg();
+
+/* Claude as the brain: the official Anthropic SDK, straight from this page with the user's own key */
+const dropLocal = () => {
+  const e = engine; engine = null; engineId = null; waking = null;
+  if (e) Promise.resolve().then(() => e.unload()).catch(() => {});   // frees the graphics card
+};
+const useClaude = () => {
+  dropLocal(); bootErr = null; ready = !!claudeKey; settle();
+  const onHello = !!log.querySelector('.hello');
+  if (onHello) hello();
+  if (ready) { toast(`${aiName} ahora usa Claude.`); S.done(); }
+  else if (!onHello) toast('Pega tu clave de API de Claude en Ajustes.');
+};
+const whyClaude = err => {
+  const m = SDKmod;
+  if (!m) return 'No pude conectar con Claude. Revisa tu conexión a internet.';
+  const detail = String(err?.error?.error?.message || err?.message || '');
+  if (err instanceof m.AuthenticationError) return 'Esa clave de Claude no funciona. Revísala o crea otra.';
+  if (err instanceof m.PaymentRequiredError || (err instanceof m.BadRequestError && /credit|balance|billing/i.test(detail))) return 'Tu cuenta de la API de Claude no tiene saldo. Añade crédito en platform.claude.com.';
+  if (err instanceof m.PermissionDeniedError) return 'Tu clave no tiene permiso para usar este modelo de Claude.';
+  if (err instanceof m.NotFoundError) return 'Ese modelo de Claude no está disponible con tu clave. Prueba otro en Ajustes.';
+  if (err instanceof m.RateLimitError) return 'Demasiados mensajes seguidos. Espera un momento y vuelve a intentarlo.';
+  if (err instanceof m.InternalServerError) return 'Claude está saturado ahora mismo. Inténtalo dentro de un momento.';
+  if (err instanceof m.APIConnectionError) return 'No pude conectar con Claude. Revisa tu conexión a internet.';
+  if (err instanceof m.BadRequestError) return 'Claude no aceptó el mensaje: ' + detail.slice(0, 160);
+  return 'Algo falló con Claude: ' + detail.slice(0, 160);
+};
+const connectClaude = async k => {
+  k = String(k || '').trim();
+  if (!/^sk-ant-/.test(k)) { toast('Esa no parece una clave de Claude: empieza por «sk-ant-».'); S.err(); return false; }
+  try {
+    await sdk();
+    const c = new SDKmod.default({ apiKey: k, dangerouslyAllowBrowser: true });
+    await c.models.retrieve(cModel);   // checks the key without spending anything
+    claudeKey = k; store('ckey', k); claude = c; $('ckey').value = k;
+    if (onClaude()) { ready = true; bootErr = null; settle(); if (log.querySelector('.hello')) hello(); }
+    toast(`Clave guardada. ${aiName} ya puede usar Claude.`); S.done();
+    return true;
+  } catch (e) { toast(whyClaude(e)); S.err(); return false; }
+};
+const forgetKey = () => {
+  claudeKey = ''; claude = null; store('ckey', '');
+  if (onClaude()) { ready = false; settle(); if (log.querySelector('.hello')) hello(); }
+  toast(`Clave de Claude borrada de ${THIS}.`);
+};
+const ckeyIn = $('ckey');
+ckeyIn.value = claudeKey;
+ckeyIn.addEventListener('change', () => {
+  const v = ckeyIn.value.trim();
+  if (!v) return claudeKey && forgetKey();
+  if (v !== claudeKey) connectClaude(v).then(ok => { if (!ok) ckeyIn.value = claudeKey; });
+});
+ckeyIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ckeyIn.blur(); } });
+$('free').onclick = async () => {
+  closePop();
+  try {
+    await lib();
+    for (const b of BRAINS) { const id = pickId(b); if (id && id !== engineId) await webllm.deleteModelAllInfoInCache(id, appCfg()).catch(() => {}); }
+    toast('Listo: borré los cerebros que no estás usando.');
+  } catch (e) { toast(why(e)); }
+};
+
+/* rendering */
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const md = t => esc(t).split(/```/).map((p, i) => i % 2
+  ? `<pre><code>${p.replace(/^[\w-]*\n/, '')}</code></pre>`
+  : p.split(/\n{2,}/).filter(x => x.trim()).map(x => `<p>${x
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/\n/g, '<br>')}</p>`).join('')).join('');
+const imgs = list => (list || []).map(u => `<img src="${u}" alt="Imagen adjunta">`).join('');
+const near = () => log.scrollHeight - log.scrollTop - log.clientHeight < 140;
+const bottom = smooth => requestAnimationFrame(() => log.scrollTo({ top: log.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
+const add = (role, html, smooth = true) => {
+  const d = document.createElement('div');
+  log.querySelector('.hello')?.remove();
+  if (role === 'user') { d.className = 'msg me glass'; d.innerHTML = html; }
+  else { d.className = 'msg ai'; d.innerHTML = MARK + '<div class="body">' + html + '</div>'; }
+  log.appendChild(d); bottom(smooth);
+  return role === 'user' ? d : d.querySelector('.body');
+};
+const IDEAS = [
+  ['Explícame algo', 'cómo funcionan los agujeros negros'],
+  ['Ayúdame a escribir', 'un mensaje para pedir algo con educación'],
+  ['Inventa', 'la idea de un videojuego original'],
+  ['Conóceme', 'pregúntame cosas para recordarlas'],
+];
+const hi = sub => `<h2>Hola, soy <span class="ainame">${esc(aiName)}</span>.<br><span>${sub}</span></h2>`;
+const KEYS_URL = 'https://platform.claude.com/keys/api-keys';
+const hello = () => {
+  let inner;
+  if (!brainKey || (bootErr && !onClaude())) {
+    inner = hi(bootErr ? 'Algo salió mal.' : 'Primero, elige mi cerebro.')
+      + `<p>${PHONE ? 'Puedo funcionar entera en tu móvil, sin mandar tus chats a internet. O, si lo prefieres, uso Claude por internet con tu clave.' : 'Puedo funcionar entera en tu PC, con tu tarjeta gráfica y sin mandar tus chats a internet. O, si lo prefieres, uso Claude por internet con tu clave.'}</p>`
+      + (bootErr ? `<p class="err">${esc(bootErr)}</p>` : '')
+      + `<div class="brains">${SHOWN.map((b, i) => `<button class="brain glass" data-k="${b.key}" style="animation-delay:${.12 + i * .06}s"><b>${b.name}${i === 0 ? ' <em>Recomendada</em>' : ''}</b>${b.desc}<small>Descarga de unos ${b.size}, solo la primera vez</small></button>`).join('')}`
+      + `<button class="brain glass" data-k="claude" style="animation-delay:${.12 + SHOWN.length * .06}s"><b>Claude <em>Por internet</em></b>La más inteligente. Usa tu clave de API de Claude.<small>Sin descargas · se paga según lo que uses</small></button></div>`;
+  } else if (onClaude() && !claudeKey) {
+    inner = hi('Conéctame con Claude.')
+      + `<p>Para usar Claude como cerebro necesito tu clave de API. Es aparte de tu suscripción de Claude y se paga según lo que uses.</p>`
+      + `<div class="ckey glass"><b>Tu clave de API de Claude</b><small>Créala en <a href="${KEYS_URL}" target="_blank" rel="noopener">platform.claude.com</a> y pégala aquí. Se guarda solo en ${THIS}.</small>`
+      + `<form id="ckForm"><input class="tin" id="ckIn" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Clave de API de Claude"><button>Conectar</button></form></div>`
+      + `<button class="back" id="back">← Elegir otro cerebro</button>`;
+  } else if (!ready && !onClaude()) {
+    inner = hi('Estoy despertando…')
+      + `<p>La primera vez descargo mi cerebro; puede tardar unos minutos según tu internet${PHONE ? ' (mejor con wifi)' : ''}. Las siguientes veces solo tardo unos segundos.</p>`
+      + `<div class="boot glass"><b id="bootT">Preparando…</b><div class="track"><i id="bootBar"></i></div><small id="bootS"></small></div>`;
+  } else {
+    inner = hi('¿En qué piensas hoy?') + `<p>${onClaude() ? 'Escribe lo que quieras. Ahora uso Claude por internet, así que tus mensajes pasan por Anthropic.' : `Escribe lo que quieras. Funciono en ${DEV}, así que tus chats se quedan aquí.`}</p>`
+      + `<div class="ideas">${IDEAS.map((t, i) => `<button class="idea glass" style="animation-delay:${.12 + i * .06}s"><b>${esc(t[0])}</b>${esc(t[1])}</button>`).join('')}</div>`;
+  }
+  log.innerHTML = `<div class="hello">${inner}</div>`;
+  log.querySelectorAll('.brain').forEach(c => c.onclick = () => choose(c.dataset.k));
+  log.querySelectorAll('.idea').forEach((c, i) => c.onclick = () => { inp.value = IDEAS[i][0] + ': ' + IDEAS[i][1]; ask(); });
+  const f = $('ckForm');
+  if (f) f.onsubmit = async e => {
+    e.preventDefault();
+    const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Comprobando…';
+    const ok = await connectClaude($('ckIn').value);
+    if (!ok && b.isConnected) { b.disabled = false; b.textContent = 'Conectar'; }
+  };
+  const bk = $('back');
+  if (bk) bk.onclick = () => { brainKey = null; store('brain', ''); settle(); hello(); S.close(); };
+};
+const renderAll = () => {
+  log.innerHTML = '';
+  if (!msgs.length) return hello();
+  msgs.forEach(m => add(m.role, imgs(m.imgs) + md(m.text || ''), false));
+};
+
+/* composer */
+const sync = () => {
+  inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 200) + 'px';
+  const need = !brainKey ? 'Elige primero un cerebro' : onClaude() && !claudeKey ? 'Conecta tu clave de Claude' : '';
+  send.disabled = !busy && (!inp.value.trim() || !!need);
+  inp.placeholder = need || 'Escribe un mensaje';
+};
+inp.addEventListener('input', sync);
+inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!send.disabled) busy ? ctrl && ctrl.abort() : ask(); } });
+
+const setMenu = open => { if (open) openPopup('menu'); else if (openPop === 'menu') closePop(); };
+plus.onclick = () => openPopup('menu');
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !openPop) return;
+  const btn = POPS[openPop][1];
+  closePop(); btn.focus();
+});
+$('mIdea').onclick = () => { setMenu(false); const t = IDEAS[Math.floor(Math.random() * 3)]; inp.value = t[0] + ' ' + t[1]; sync(); inp.focus(); };
+$('mClear').onclick = () => { setMenu(false); clearChat(); };
+$('new').onclick = () => clearChat();
+const clearChat = () => {
+  if (ctrl) ctrl.abort();
+  msgs = []; save();
+  log.style.transition = 'opacity .35s var(--out), transform .45s var(--out)';
+  log.style.opacity = 0; log.style.transform = 'translateY(-6px)';
+  setTimeout(() => { hello(); log.style.opacity = 1; log.style.transform = 'none'; }, 360);
+  S.close();
+};
+
+/* asking Nova's own brain */
+$('form').onsubmit = e => { e.preventDefault(); busy ? ctrl && ctrl.abort() : ask(); };
+const setBusy = b => {
+  busy = b; app.classList.toggle('busy', b); send.classList.toggle('stop', b);
+  send.innerHTML = b ? ICON_STOP : ICON_SEND;
+  send.setAttribute('aria-label', b ? 'Detener' : 'Enviar');
+  if (!waking || ready) $('state').textContent = b ? 'escribiendo…' : '';
+  sync();
+};
+
+/* memory tags the model adds at the end of a reply; hidden from the chat, applied when the reply is done */
+const TAGS = /<(recordar|olvidar)>([\s\S]*?)(?:<\/\1>|$)/gi;
+const visible = t => t.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').replace(TAGS, '').replace(/<\/?[a-z]{0,9}$/i, '').trim();
+const applyTags = t => {
+  const done = [];
+  for (const [, kind, raw] of t.matchAll(TAGS)) {
+    const v = raw.replace(/<[^>]*>/g, '').trim();
+    if (!v) continue;
+    if (kind.toLowerCase() === 'recordar') { const m = remember(v); if (m) done.push(['+', m.text]); }
+    else { const gone = forgetText(v); if (gone) done.push(['-', gone]); }
+  }
+  return done;
+};
+const BRAIN = '<svg viewBox="0 0 24 24"><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3 3 0 0 0 7 17.5a2.5 2.5 0 0 0 5 .5V5.5a2 2 0 0 0-3-1z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3 3 0 0 1-3 4.8 2.5 2.5 0 0 1-5 .5"/></svg>';
+const memChip = (body, list) => {
+  const added = list.filter(x => x[0] === '+').map(x => x[1]), gone = list.filter(x => x[0] === '-').map(x => x[1]);
+  const c = document.createElement('button');
+  c.type = 'button'; c.className = 'memchip' + (added.length ? '' : ' forgot'); c.innerHTML = BRAIN;
+  const s = document.createElement('span');
+  s.textContent = [added.length && 'Recordado: ' + added.join(' · '), gone.length && 'Olvidado: ' + gone.join(' · ')].filter(Boolean).join(' — ');
+  c.appendChild(s);
+  c.onclick = e => { e.stopPropagation(); openPopup('memp'); };
+  body.appendChild(c); S.mem();
+};
+const persona = () => `Eres ${aiName}, la IA de Aurora, una app de chat. ${onClaude() ? 'Ahora mismo tu cerebro es Claude, un modelo de Anthropic al que la app se conecta por internet con la clave del usuario.' : `Funcionas entera en ${PHONE ? 'el móvil' : 'el ordenador'} del usuario, con un modelo abierto.`} Tienes tu propio nombre y tu propia personalidad: cercana, con buena onda, directa y precisa. Responde siempre en el idioma del usuario (si escribe en español, en español), con claridad, sin rodeos y sin alargarte si no hace falta. Puedes usar **negrita**, \`código\` y bloques \`\`\`.
+
+Tienes memoria propia entre conversaciones. Esto es lo que recuerdas del usuario:
+${mem.length ? mem.slice(-30).map(m => '- ' + m.text).join('\n') : '(todavía no recuerdas nada)'}
+
+Usa esos recuerdos con naturalidad cuando vengan al caso, sin recitarlos. Cuando el usuario te cuente algo que valga la pena recordar en otras conversaciones (su nombre, gustos, proyectos, metas, cómo quiere que le hables), añade al final de tu respuesta una línea por dato así: <recordar>dato breve en tercera persona</recordar>. Si te pide olvidar algo, añade <olvidar>el recuerdo tal como aparece arriba</olvidar>. Guarda solo datos nuevos y útiles, nunca contraseñas ni datos delicados. El usuario no ve estas etiquetas: no las menciones.`;
+
+/* the newest messages that fit the brain's window (4k tokens on the PC, far more on Claude), starting with one of the user's */
+const context = (maxN = 16, maxC = 6000) => {
+  const out = []; let n = 0;
+  for (let i = msgs.length - 1; i >= 0 && out.length < maxN; i--) {
+    const t = msgs[i].text || '';
+    if (!t) continue;
+    if (out.length && n + t.length > maxC) break;
+    n += t.length; out.unshift({ role: msgs[i].role, content: t.slice(-maxC) });
+  }
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+};
+
+async function ask() {
+  const text = inp.value.trim();
+  if (!text || busy) return;
+  if (!brainKey) { toast(`Primero elige el cerebro de ${aiName}.`); return; }
+  if (onClaude() && !claudeKey) { toast('Primero conecta tu clave de Claude.'); return; }
+  inp.value = ''; sync();
+  msgs.push({ role: 'user', text });
+  add('user', md(text));
+  S.send();
+  const body = add('assistant', '<div class="think"><i></i><i></i><i></i></div>');
+  setBusy(true);
+  let stopped = false, out = '', shown = 0, cs = null, note = '';
+  const viaClaude = onClaude();
+  ctrl = { abort() { stopped = true; try { cs && cs.abort(); engine && engine.interruptGenerate(); } catch (e) {} } };
+  const paint = () => {
+    const follow = near();
+    body.innerHTML = md(visible(out));
+    // fade in only the newest paragraph for a soft, steady stream
+    const ps = body.children;
+    if (ps.length > shown) { for (let i = shown; i < ps.length; i++) ps[i].classList.add('fresh'); shown = ps.length; }
+    if (follow) bottom(false);
+  };
+  try {
+    if (viaClaude) {
+      const c = await claudeClient();
+      if (stopped) throw new Error('stopped');
+      const req = { model: cModel, max_tokens: 64000, system: persona(), messages: context(40, 80000), output_config: { effort: 'low' } };
+      // if Opus or Sonnet declines for safety reasons, the API retries on a fallback model inside the same call
+      if (cModel !== 'claude-haiku-5-5') Object.assign(req, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
+      cs = c.beta.messages.stream(req);
+      for await (const ev of cs) if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') { out += ev.delta.text; paint(); }
+      const fin = await cs.finalMessage();
+      if (fin.stop_reason === 'refusal') note = 'Claude prefirió no responder a esto. Prueba a preguntarlo de otra forma.';
+      else if (fin.stop_reason === 'max_tokens') note = 'La respuesta era demasiado larga y se cortó.';
+    } else {
+      const eng = ready && engine ? engine : await (waking || wake(brainKey));
+      if (stopped) throw new Error('stopped');
+      const req = { messages: [{ role: 'system', content: persona() }, ...context()], stream: true, temperature: .7, top_p: .9, max_tokens: 1024 };
+      if (/^Qwen3/i.test(engineId)) req.extra_body = { enable_thinking: false };
+      const chunks = await eng.chat.completions.create(req);
+      for await (const ch of chunks) { out += (ch.choices && ch.choices[0] && ch.choices[0].delta && ch.choices[0].delta.content) || ''; paint(); }
+    }
+    const said = visible(out);
+    body.innerHTML = md(said || (note ? '' : '…')) + (note ? `<p class="err">${esc(note)}</p>` : '');
+    if (said) { msgs.push({ role: 'assistant', text: said }); save(); }
+    else if (note) { msgs.pop(); save(); }
+    if (!stopped) {
+      note ? S.err() : S.done();
+      const learned = applyTags(out);
+      if (learned.length) memChip(body, learned);
+    }
+  } catch (err) {
+    const said = visible(out);
+    if (stopped) {
+      body.innerHTML = md(said || '…'); if (said) { msgs.push({ role: 'assistant', text: said }); save(); }
+    } else {
+      body.innerHTML = (said ? md(said) : '') + `<p class="err">${esc(viaClaude ? whyClaude(err) : why(err))}</p>`; S.err();
+      if (!said) { msgs.pop(); save(); }
+    }
+  } finally { setBusy(false); ctrl = null; inp.focus(); }
+}
+
+send.innerHTML = ICON_SEND;
+
+const noteHtml = () => '<span class="ainame"></span> ' + (onClaude()
+  ? 'usa Claude por internet y puede equivocarse. Tus mensajes pasan por Anthropic.'
+  : `funciona en ${DEV} y puede equivocarse. Tus chats no salen de aquí.`);
+const toast = t => {
+  const n = $('note');
+  n.textContent = t; n.style.color = 'var(--ink)'; toast.on = true;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { toast.on = false; n.innerHTML = noteHtml(); n.style.color = ''; applyName(); }, 6000);
+};
+
+/* installing: Chrome and Edge (Android, Windows) offer a real install; on iPhone it is Safari's «Añadir a pantalla de inicio» */
+const WEB = /^https?:$/.test(location.protocol);
+const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEvt = null;
+const dInst = $('dInst');
+const showInst = () => { dInst.hidden = installed() || !(installEvt || (IOS && WEB)); };
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installEvt = e; showInst();
+  if (!load('insthint')) { store('insthint', '1'); toast(`Puedes instalar ${aiName} como app: ⋮ → Instalar app.`); }
+});
+addEventListener('appinstalled', () => { installEvt = null; showInst(); toast(`${aiName} ya está instalada.`); S.done(); });
+dInst.onclick = async () => {
+  closePop();
+  if (installEvt) { const e = installEvt; e.prompt(); try { await e.userChoice; } catch (x) {} installEvt = null; showInst(); }
+  else if (IOS) toast('En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio».');
+};
+showInst();
+// offline copy of the app itself (only when served from a website, not from a file)
+if (WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+if (onClaude()) ready = !!claudeKey;
+renderAll(); settle();
+// wake the chosen local brain on open: from the browser's copy after the first download
+if (brainKey && !onClaude()) wake(brainKey).catch(() => {});
+}
+</script>
+</body>
+</html>

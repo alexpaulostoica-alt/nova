@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Nova</title>
-<meta name="description" content="Nova: tu IA, con cerebro propio o con Claude.">
+<meta name="description" content="Nova: tu IA, con cerebro propio, con Gemini o con Claude.">
 <meta name="theme-color" content="#07080c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -248,6 +248,10 @@ body.calm *,body.calm *::before,body.calm *::after{animation:none!important;tran
 #sheet{max-height:calc(100vh - 90px);overflow:auto}
 #sheet:not(.onc) .cl{display:none}
 .tin.key{width:170px}
+#sheet:not(.ong) .gm{display:none}
+#brainSeg{flex-wrap:wrap}
+#brainSeg button{min-width:76px;padding:0 8px}
+.ckey ol{margin:0;padding-left:20px;color:var(--soft);font-size:13.5px;line-height:1.6}
 .row a,.ckey a{color:var(--acc)}
 .ckey{padding:18px;border-radius:18px;display:grid;gap:10px;max-width:480px;animation:in .8s var(--out) both}
 .ckey b{font-weight:600;font-size:15px}
@@ -305,6 +309,8 @@ html{-webkit-tap-highlight-color:transparent}
       <div class="row col" style="--i:5"><span>Cerebro<small id="motor">Todavía no hay cerebro cargado.</small></span><div class="seg" id="brainSeg"></div></div>
       <div class="row cl" style="--i:6"><span>Clave de Claude<small>Se guarda solo en este dispositivo. <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">Crear una clave</a></small></span><input class="tin key" id="ckey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Clave de API de Claude"></div>
       <div class="row col cl" style="--i:7"><span>Modelo de Claude<small>Opus es el más listo; Haiku, el más barato.</small></span><div class="seg" id="cSeg"></div></div>
+      <div class="row gm" style="--i:6"><span>Clave de Gemini<small>Gratis. Se guarda solo en este dispositivo. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Crear una clave</a></small></span><input class="tin key" id="gkey" type="password" placeholder="Pega tu clave" autocomplete="off" spellcheck="false" aria-label="Clave de API de Gemini"></div>
+      <div class="row col gm" style="--i:7"><span>Modelo de Gemini<small>Flash-Lite da más mensajes gratis al día; Flash es más listo, pero da pocos.</small></span><div class="seg" id="gSeg"></div></div>
       <button class="danger" style="--i:8" id="wipe">Borrar todo el historial</button>
       <button class="ghost" style="--i:9" id="free">Liberar espacio: borrar los cerebros descargados que no uso</button>
     </div>
@@ -512,8 +518,10 @@ const BRAINS = [
 ];
 const SHOWN = BRAINS.filter(b => PHONE ? b.phone : b.pc);
 let webllm = null, engine = null, engineId = null, waking = null, ready = false, bootErr = null;
-let brainKey = (load('brain') === 'claude' || BRAINS.some(b => b.key === load('brain'))) ? load('brain') : null;
+let brainKey = (['claude', 'gemini'].includes(load('brain')) || BRAINS.some(b => b.key === load('brain'))) ? load('brain') : null;
 const onClaude = () => brainKey === 'claude';
+const onGemini = () => brainKey === 'gemini';
+const online = () => onClaude() || onGemini();   // brains that live on the internet: nothing to download
 const brainOf = k => BRAINS.find(b => b.key === k) || null;
 const SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm';
 const CLAUDES = [
@@ -525,19 +533,51 @@ const claudeOf = id => CLAUDES.find(c => c.id === id) || CLAUDES[0];
 let SDKmod = null, claude = null, claudeKey = load('ckey') || '', cModel = claudeOf(load('cmodel')).id;
 const sdk = async () => SDKmod || (SDKmod = await import(SDK));
 const claudeClient = async () => { await sdk(); return claude || (claude = new SDKmod.default({ apiKey: claudeKey, dangerouslyAllowBrowser: true })); };
+/* Gemini: Google's model over the internet with the user's free AI Studio key, called straight from this page.
+   Google renames its models often, so the key's own model list decides which Flash and Flash-Lite to use. */
+const GAPI = 'https://generativelanguage.googleapis.com/v1beta';
+const GKEYS_URL = 'https://aistudio.google.com/apikey';
+const GTIERS = [
+  { k: 'lite', name: 'Flash-Lite', tip: 'Más mensajes gratis al día' },
+  { k: 'flash', name: 'Flash', tip: 'Más listo, pero pocos mensajes gratis al día' },
+];
+let geminiKey = load('gkey') || '', gTier = load('gtier') === 'flash' ? 'flash' : 'lite';
+let gModels = (() => { try { return JSON.parse(load('gmodels') || 'null'); } catch (e) { return null; } })();
+class GeminiError extends Error { constructor(status, code, msg) { super(msg || code || String(status)); this.status = status; this.code = code || ''; } }
+const gFetch = async (path, opts = {}, key = geminiKey) => {
+  let r;
+  try { r = await fetch(GAPI + path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key, ...(opts.headers || {}) } }); }
+  catch (e) { if (e.name === 'AbortError') throw e; throw new GeminiError(0, 'NETWORK', e.message); }
+  if (!r.ok) {
+    let j = null; try { j = await r.json(); } catch (e) {}
+    const er = (j && j.error) || {}, reason = ((er.details || []).find(d => d.reason) || {}).reason;
+    throw new GeminiError(r.status, reason || er.status, er.message);
+  }
+  return r;
+};
+// newest stable "gemini-<version>-flash" / "-flash-lite" the key can use, or Google's "-latest" aliases
+const pickGemini = list => {
+  const ids = list.filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
+  const newest = re => ids.map(id => [id, re.exec(id)]).filter(x => x[1]).sort((a, b) => parseFloat(b[1][1]) - parseFloat(a[1][1]))[0]?.[0];
+  const flash = (ids.includes('gemini-flash-latest') && 'gemini-flash-latest') || newest(/^gemini-(\d+(?:\.\d+)?)-flash$/) || ids.find(id => /flash/.test(id) && !/lite|image|tts|audio|live|thinking|embed/.test(id));
+  const lite = (ids.includes('gemini-flash-lite-latest') && 'gemini-flash-lite-latest') || newest(/^gemini-(\d+(?:\.\d+)?)-flash-lite$/) || ids.find(id => /flash-lite/.test(id) && !/image|tts|audio|live|embed/.test(id)) || flash;
+  return flash || lite ? { flash: flash || lite, lite } : null;
+};
+const gModel = () => gModels && (gModels[gTier] || gModels.flash || gModels.lite);
+const gName = id => (id || 'Gemini').replace(/-latest$/, '').replace(/^gemini/, 'Gemini').replace(/-/g, ' ').replace(/\bflash\b/, 'Flash').replace(/\blite\b/, 'Lite');
 const lib = async () => webllm || (webllm = await import(LIB));
 const appCfg = () => ({ ...webllm.prebuiltAppConfig, cacheBackend: 'indexeddb' });
 const pickId = b => { const have = new Set(webllm.prebuiltAppConfig.model_list.map(m => m.model_id)); return ((PHONE && b.phoneIds) || b.ids).find(id => have.has(id)) || null; };
 const pretty = id => (id || '').replace(/-q4f16_1-MLC$/, '').replace(/-Instruct$/, '').replace(/-/g, ' ');
-const motorText = () => onClaude() ? (claudeKey ? `Usa ${claudeOf(cModel).full} por internet con tu clave. Se paga según lo que uses.` : 'Falta tu clave de API de Claude.') : ready ? `Funciona en ${DEV} con ${pretty(engineId)}, un modelo abierto. No usa Claude.` : bootErr ? 'No se pudo cargar este cerebro.' : brainKey ? 'Cargando el cerebro…' : 'Todavía no hay cerebro elegido.';
+const motorText = () => onGemini() ? (geminiKey ? `Usa ${gName(gModel())} de Google por internet con tu clave gratis.` : 'Falta tu clave gratis de Gemini.') : onClaude() ? (claudeKey ? `Usa ${claudeOf(cModel).full} por internet con tu clave. Se paga según lo que uses.` : 'Falta tu clave de API de Claude.') : ready ? `Funciona en ${DEV} con ${pretty(engineId)}, un modelo abierto. No usa Claude.` : bootErr ? 'No se pudo cargar este cerebro.' : brainKey ? 'Cargando el cerebro…' : 'Todavía no hay cerebro elegido.';
 const why = err => {
   const m = String((err && (err.message || err)) || '');
   if (err && err.code === 'nogpu') return PHONE
-    ? 'Este navegador no deja usar la gráfica del móvil. Usa Claude como cerebro, o abre Nova en Chrome (Android) o Safari (iPhone) actualizados.'
+    ? 'Este navegador no deja usar la gráfica del móvil. Usa Gemini (gratis) o Claude como cerebro, o abre Nova en Chrome (Android) o Safari (iPhone) actualizados.'
     : 'Este navegador no puede usar tu tarjeta gráfica. Abre Nova con Microsoft Edge o Google Chrome actualizados.';
   if (err && err.code === 'nomodel') return 'Este cerebro no está disponible. Elige otro en Ajustes.';
   if (/memory|OOM|device (was )?lost|allocation|maxStorageBufferBindingSize|limit/i.test(m)) return PHONE
-    ? 'Tu móvil no tiene memoria suficiente para este cerebro. Prueba la Mini o usa Claude.'
+    ? 'Tu móvil no tiene memoria suficiente para este cerebro. Prueba la Mini, o usa Gemini (gratis) o Claude.'
     : 'La tarjeta gráfica se quedó sin memoria. Prueba un cerebro más ligero en Ajustes.';
   if (/fetch|network|Failed to load|NetworkError|import/i.test(m)) return 'No pude descargar el cerebro. Revisa tu conexión a internet y vuelve a intentarlo.';
   if (/context window|ContextWindow/i.test(m)) return 'La conversación es demasiado larga para mi cerebro. Empieza un chat nuevo.';
@@ -545,7 +585,7 @@ const why = err => {
 };
 const bar = $('bar');
 const setLoad = (p, text = '') => {
-  if (onClaude()) return;
+  if (online()) return;
   const pct = Math.max(0, Math.min(100, Math.round((p || 0) * 100)));
   const dl = /Fetching/i.test(text), mb = /(\d+(?:\.\d+)?)\s*MB/i.exec(text);
   const what = dl ? 'Descargando mi cerebro' : /Loading/i.test(text) ? 'Cargándolo en la gráfica' : 'Preparando';
@@ -578,7 +618,7 @@ const wake = key => {
     }
     return engine;
   })().then(eng => {
-    if (brainKey !== key) { if (onClaude()) dropLocal(); return eng; }   // the user switched brains meanwhile
+    if (brainKey !== key) { if (online()) dropLocal(); return eng; }   // the user switched brains meanwhile
     ready = true; settle();
     if (log.querySelector('.hello')) hello();
     toast(`${aiName} está lista. Ya funciona sin internet.`); S.done();
@@ -594,17 +634,22 @@ const choose = key => {
   if (key === brainKey && (ready || waking)) return;
   brainKey = key; store('brain', key); drawSeg();
   if (key === 'claude') return useClaude();
+  if (key === 'gemini') return useGemini();
   if (log.querySelector('.hello')) { bootErr = null; ready = false; hello(); }
   wake(key).catch(() => {});
 };
 const drawSeg = () => {
-  $('brainSeg').innerHTML = [...SHOWN.map(b => [b.key, b.name]), ['claude', 'Claude']].map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === brainKey}">${n}</button>`).join('');
+  $('brainSeg').innerHTML = [...SHOWN.map(b => [b.key, b.name]), ['gemini', 'Gemini'], ['claude', 'Claude']].map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === brainKey}">${n}</button>`).join('');
   $('brainSeg').querySelectorAll('button').forEach(x => x.onclick = () => {
-    const stay = x.dataset.k === 'claude' && !claudeKey;   // keep Ajustes open so the key can be pasted
-    if (!stay) closePop();
-    choose(x.dataset.k);
-    if (stay) setTimeout(() => $('ckey').focus(), 80);
+    const k = x.dataset.k;
+    const field = k === 'claude' && !claudeKey ? 'ckey' : k === 'gemini' && !geminiKey ? 'gkey' : null;   // keep Ajustes open so the key can be pasted
+    if (!field) closePop();
+    choose(k);
+    if (field) setTimeout(() => $(field).focus(), 80);
   });
+  $('gSeg').innerHTML = GTIERS.map(t => `<button type="button" data-t="${t.k}" title="${t.tip}" aria-pressed="${t.k === gTier}">${t.name}</button>`).join('');
+  $('gSeg').querySelectorAll('button').forEach(x => x.onclick = () => { gTier = x.dataset.t; store('gtier', gTier); drawSeg(); $('motor').textContent = motorText(); S.attach(); });
+  sheet.classList.toggle('ong', onGemini());
   $('cSeg').innerHTML = CLAUDES.map(c => `<button type="button" data-m="${c.id}" title="${c.tip}" aria-pressed="${c.id === cModel}">${c.name}</button>`).join('');
   $('cSeg').querySelectorAll('button').forEach(x => x.onclick = () => { cModel = x.dataset.m; store('cmodel', cModel); drawSeg(); $('motor').textContent = motorText(); S.attach(); });
   sheet.classList.toggle('onc', onClaude());
@@ -663,6 +708,88 @@ ckeyIn.addEventListener('change', () => {
   if (v !== claudeKey) connectClaude(v).then(ok => { if (!ok) ckeyIn.value = claudeKey; });
 });
 ckeyIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ckeyIn.blur(); } });
+
+/* Gemini as the brain */
+const useGemini = () => {
+  dropLocal(); bootErr = null; ready = !!geminiKey; settle();
+  const onHello = !!log.querySelector('.hello');
+  if (onHello) hello();
+  if (ready) { toast(`${aiName} ahora usa Gemini de Google.`); S.done(); }
+  else if (!onHello) toast('Pega tu clave gratis de Gemini en Ajustes.');
+};
+const whyGemini = err => {
+  const s = err && err.status, c = (err && err.code) || '', m = String((err && err.message) || '');
+  if (!(err instanceof GeminiError)) return 'Algo falló con Gemini: ' + m.slice(0, 160);
+  if (s === 0) return 'No pude conectar con Gemini. Revisa tu conexión a internet.';
+  if (c === 'API_KEY_INVALID' || /api key not valid|API_KEY_INVALID/i.test(m)) return 'Esa clave de Gemini no funciona. Revísala o crea otra en aistudio.google.com.';
+  if (/location is not supported|not available in your country/i.test(m)) return 'Gemini gratis no está disponible en tu país. Usa otro cerebro.';
+  if (s === 429 || c === 'RESOURCE_EXHAUSTED') return 'Llegaste al límite gratis de Gemini por ahora. Espera un rato, prueba Flash-Lite en Ajustes o usa otro cerebro.';
+  if (s === 403) return 'Tu clave de Gemini no tiene permiso. Crea una nueva en aistudio.google.com.';
+  if (s === 404) return 'Ese modelo de Gemini ya no existe. Prueba el otro modelo en Ajustes, o vuelve a pegar tu clave para actualizar la lista.';
+  if (s >= 500) return 'Gemini está saturado ahora mismo. Inténtalo dentro de un momento.';
+  return 'Gemini no aceptó el mensaje: ' + m.slice(0, 160);
+};
+// checks the key by listing its models (costs nothing) and keeps the newest Flash and Flash-Lite
+const geminiModels = async (key = geminiKey) => {
+  const r = await gFetch('/models?pageSize=1000', {}, key);
+  const picked = pickGemini((await r.json()).models || []);
+  if (!picked) throw new GeminiError(404, 'NO_MODELS', 'no flash models');
+  return picked;
+};
+const connectGemini = async k => {
+  k = String(k || '').trim();
+  if (!k || /\s/.test(k) || k.length < 20) { toast('Eso no parece una clave de Gemini. Cópiala entera desde aistudio.google.com.'); S.err(); return false; }
+  try {
+    const picked = await geminiModels(k);
+    geminiKey = k; store('gkey', k); gModels = picked; store('gmodels', JSON.stringify(picked)); $('gkey').value = k;
+    if (onGemini()) { ready = true; bootErr = null; settle(); if (log.querySelector('.hello')) hello(); }
+    toast(`Clave guardada. ${aiName} ya puede usar Gemini gratis.`); S.done();
+    return true;
+  } catch (e) { toast(whyGemini(e)); S.err(); return false; }
+};
+const forgetGemini = () => {
+  geminiKey = ''; gModels = null; store('gkey', ''); store('gmodels', '');
+  if (onGemini()) { ready = false; settle(); if (log.querySelector('.hello')) hello(); }
+  toast(`Clave de Gemini borrada de ${THIS}.`);
+};
+const gkeyIn = $('gkey');
+gkeyIn.value = geminiKey;
+gkeyIn.addEventListener('change', () => {
+  const v = gkeyIn.value.trim();
+  if (!v) return geminiKey && forgetGemini();
+  if (v !== geminiKey) connectGemini(v).then(ok => { if (!ok) gkeyIn.value = geminiKey; });
+});
+gkeyIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); gkeyIn.blur(); } });
+// one streamed answer; calls onText with each new piece and returns how it ended
+const geminiStream = async (system, turns, signal, onText) => {
+  if (!gModels) { gModels = await geminiModels(); store('gmodels', JSON.stringify(gModels)); }
+  const body = {
+    systemInstruction: { parts: [{ text: system }] },
+    contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.content }] })),
+    generationConfig: { maxOutputTokens: 8192 },
+  };
+  const r = await gFetch(`/models/${encodeURIComponent(gModel())}:streamGenerateContent?alt=sse`, { method: 'POST', body: JSON.stringify(body), signal });
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', finish = '', blocked = '';
+  const take = line => {
+    if (!line.startsWith('data:')) return;
+    let j; try { j = JSON.parse(line.slice(5)); } catch (e) { return; }
+    if (j.promptFeedback && j.promptFeedback.blockReason) blocked = j.promptFeedback.blockReason;
+    const cand = (j.candidates || [])[0];
+    if (!cand) return;
+    const txt = ((cand.content && cand.content.parts) || []).filter(p => !p.thought && p.text).map(p => p.text).join('');
+    if (txt) onText(txt);
+    if (cand.finishReason) finish = cand.finishReason;
+  };
+  for (;;) {
+    const { value, done } = await rd.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i; while ((i = buf.indexOf('\n')) >= 0) { take(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
+  }
+  take(buf.trim());
+  return { finish, blocked };
+};
 $('free').onclick = async () => {
   closePop();
   try {
@@ -701,24 +828,32 @@ const hi = sub => `<h2>Hola, soy <span class="ainame">${esc(aiName)}</span>.<br>
 const KEYS_URL = 'https://platform.claude.com/keys/api-keys';
 const hello = () => {
   let inner;
-  if (!brainKey || (bootErr && !onClaude())) {
+  if (!brainKey || (bootErr && !online())) {
     inner = hi(bootErr ? 'Algo salió mal.' : 'Primero, elige mi cerebro.')
-      + `<p>${PHONE ? 'Puedo funcionar entera en tu móvil, sin mandar tus chats a internet. O, si lo prefieres, uso Claude por internet con tu clave.' : 'Puedo funcionar entera en tu PC, con tu tarjeta gráfica y sin mandar tus chats a internet. O, si lo prefieres, uso Claude por internet con tu clave.'}</p>`
+      + `<p>${PHONE ? 'Puedo funcionar entera en tu móvil, sin mandar tus chats a internet.' : 'Puedo funcionar entera en tu PC, con tu tarjeta gráfica y sin mandar tus chats a internet.'} O, si lo prefieres, uso un cerebro por internet: Gemini gratis o Claude.</p>`
       + (bootErr ? `<p class="err">${esc(bootErr)}</p>` : '')
       + `<div class="brains">${SHOWN.map((b, i) => `<button class="brain glass" data-k="${b.key}" style="animation-delay:${.12 + i * .06}s"><b>${b.name}${i === 0 ? ' <em>Recomendada</em>' : ''}</b>${b.desc}<small>Descarga de unos ${b.size}, solo la primera vez</small></button>`).join('')}`
-      + `<button class="brain glass" data-k="claude" style="animation-delay:${.12 + SHOWN.length * .06}s"><b>Claude <em>Por internet</em></b>La más inteligente. Usa tu clave de API de Claude.<small>Sin descargas · se paga según lo que uses</small></button></div>`;
+      + `<button class="brain glass" data-k="gemini" style="animation-delay:${.12 + SHOWN.length * .06}s"><b>Gemini <em>Gratis</em></b>De Google, por internet. Usa tu clave gratis de Google AI Studio.<small>Sin descargas · gratis con un límite de mensajes al día</small></button>`
+      + `<button class="brain glass" data-k="claude" style="animation-delay:${.12 + (SHOWN.length + 1) * .06}s"><b>Claude <em>Por internet</em></b>La más inteligente. Usa tu clave de API de Claude.<small>Sin descargas · se paga según lo que uses</small></button></div>`;
+  } else if (onGemini() && !geminiKey) {
+    inner = hi('Conéctame con Gemini.')
+      + `<p>Gemini es la IA de Google. Es gratis con un límite de mensajes al día; solo necesito tu clave.</p>`
+      + `<div class="ckey glass"><b>Tu clave gratis de Gemini</b><ol><li>Abre <a href="${GKEYS_URL}" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Pulsa «Create API key» y cópiala.</li><li>Pégala aquí.</li></ol>`
+      + `<small>Se guarda solo en ${THIS}. En el plan gratis, Google puede usar tus chats para mejorar sus productos.</small>`
+      + `<form id="gkForm"><input class="tin" id="gkIn" type="password" placeholder="Pega tu clave" autocomplete="off" spellcheck="false" aria-label="Clave de API de Gemini"><button>Conectar</button></form></div>`
+      + `<button class="back" id="back">← Elegir otro cerebro</button>`;
   } else if (onClaude() && !claudeKey) {
     inner = hi('Conéctame con Claude.')
       + `<p>Para usar Claude como cerebro necesito tu clave de API. Es aparte de tu suscripción de Claude y se paga según lo que uses.</p>`
       + `<div class="ckey glass"><b>Tu clave de API de Claude</b><small>Créala en <a href="${KEYS_URL}" target="_blank" rel="noopener">platform.claude.com</a> y pégala aquí. Se guarda solo en ${THIS}.</small>`
       + `<form id="ckForm"><input class="tin" id="ckIn" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Clave de API de Claude"><button>Conectar</button></form></div>`
       + `<button class="back" id="back">← Elegir otro cerebro</button>`;
-  } else if (!ready && !onClaude()) {
+  } else if (!ready && !online()) {
     inner = hi('Estoy despertando…')
       + `<p>La primera vez descargo mi cerebro; puede tardar unos minutos según tu internet${PHONE ? ' (mejor con wifi)' : ''}. Las siguientes veces solo tardo unos segundos.</p>`
       + `<div class="boot glass"><b id="bootT">Preparando…</b><div class="track"><i id="bootBar"></i></div><small id="bootS"></small></div>`;
   } else {
-    inner = hi('¿En qué piensas hoy?') + `<p>${onClaude() ? 'Escribe lo que quieras. Ahora uso Claude por internet, así que tus mensajes pasan por Anthropic.' : `Escribe lo que quieras. Funciono en ${DEV}, así que tus chats se quedan aquí.`}</p>`
+    inner = hi('¿En qué piensas hoy?') + `<p>${onGemini() ? 'Escribe lo que quieras. Ahora uso Gemini de Google por internet, así que tus mensajes pasan por Google.' : onClaude() ? 'Escribe lo que quieras. Ahora uso Claude por internet, así que tus mensajes pasan por Anthropic.' : `Escribe lo que quieras. Funciono en ${DEV}, así que tus chats se quedan aquí.`}</p>`
       + `<div class="ideas">${IDEAS.map((t, i) => `<button class="idea glass" style="animation-delay:${.12 + i * .06}s"><b>${esc(t[0])}</b>${esc(t[1])}</button>`).join('')}</div>`;
   }
   log.innerHTML = `<div class="hello">${inner}</div>`;
@@ -729,6 +864,13 @@ const hello = () => {
     e.preventDefault();
     const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Comprobando…';
     const ok = await connectClaude($('ckIn').value);
+    if (!ok && b.isConnected) { b.disabled = false; b.textContent = 'Conectar'; }
+  };
+  const gf = $('gkForm');
+  if (gf) gf.onsubmit = async e => {
+    e.preventDefault();
+    const b = gf.querySelector('button'); b.disabled = true; b.textContent = 'Comprobando…';
+    const ok = await connectGemini($('gkIn').value);
     if (!ok && b.isConnected) { b.disabled = false; b.textContent = 'Conectar'; }
   };
   const bk = $('back');
@@ -743,7 +885,7 @@ const renderAll = () => {
 /* composer */
 const sync = () => {
   inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 200) + 'px';
-  const need = !brainKey ? 'Elige primero un cerebro' : onClaude() && !claudeKey ? 'Conecta tu clave de Claude' : '';
+  const need = !brainKey ? 'Elige primero un cerebro' : onClaude() && !claudeKey ? 'Conecta tu clave de Claude' : onGemini() && !geminiKey ? 'Conecta tu clave de Gemini' : '';
   send.disabled = !busy && (!inp.value.trim() || !!need);
   inp.placeholder = need || 'Escribe un mensaje';
 };
@@ -803,7 +945,7 @@ const memChip = (body, list) => {
   c.onclick = e => { e.stopPropagation(); openPopup('memp'); };
   body.appendChild(c); S.mem();
 };
-const persona = () => `Eres ${aiName}, la IA de Aurora, una app de chat. ${onClaude() ? 'Ahora mismo tu cerebro es Claude, un modelo de Anthropic al que la app se conecta por internet con la clave del usuario.' : `Funcionas entera en ${PHONE ? 'el móvil' : 'el ordenador'} del usuario, con un modelo abierto.`} Tienes tu propio nombre y tu propia personalidad: cercana, con buena onda, directa y precisa. Responde siempre en el idioma del usuario (si escribe en español, en español), con claridad, sin rodeos y sin alargarte si no hace falta. Puedes usar **negrita**, \`código\` y bloques \`\`\`.
+const persona = () => `Eres ${aiName}, la IA de Aurora, una app de chat. ${onGemini() ? 'Ahora mismo tu cerebro es Gemini, un modelo de Google al que la app se conecta por internet con la clave del usuario.' : onClaude() ? 'Ahora mismo tu cerebro es Claude, un modelo de Anthropic al que la app se conecta por internet con la clave del usuario.' : `Funcionas entera en ${PHONE ? 'el móvil' : 'el ordenador'} del usuario, con un modelo abierto.`} Tienes tu propio nombre y tu propia personalidad: cercana, con buena onda, directa y precisa. Responde siempre en el idioma del usuario (si escribe en español, en español), con claridad, sin rodeos y sin alargarte si no hace falta. Puedes usar **negrita**, \`código\` y bloques \`\`\`.
 
 Tienes memoria propia entre conversaciones. Esto es lo que recuerdas del usuario:
 ${mem.length ? mem.slice(-30).map(m => '- ' + m.text).join('\n') : '(todavía no recuerdas nada)'}
@@ -828,6 +970,7 @@ async function ask() {
   if (!text || busy) return;
   if (!brainKey) { toast(`Primero elige el cerebro de ${aiName}.`); return; }
   if (onClaude() && !claudeKey) { toast('Primero conecta tu clave de Claude.'); return; }
+  if (onGemini() && !geminiKey) { toast('Primero conecta tu clave de Gemini.'); return; }
   inp.value = ''; sync();
   msgs.push({ role: 'user', text });
   add('user', md(text));
@@ -835,8 +978,9 @@ async function ask() {
   const body = add('assistant', '<div class="think"><i></i><i></i><i></i></div>');
   setBusy(true);
   let stopped = false, out = '', shown = 0, cs = null, note = '';
-  const viaClaude = onClaude();
-  ctrl = { abort() { stopped = true; try { cs && cs.abort(); engine && engine.interruptGenerate(); } catch (e) {} } };
+  const viaClaude = onClaude(), viaGemini = onGemini();
+  const gAbort = new AbortController();
+  ctrl = { abort() { stopped = true; try { gAbort.abort(); cs && cs.abort(); engine && engine.interruptGenerate(); } catch (e) {} } };
   const paint = () => {
     const follow = near();
     body.innerHTML = md(visible(out));
@@ -846,7 +990,11 @@ async function ask() {
     if (follow) bottom(false);
   };
   try {
-    if (viaClaude) {
+    if (viaGemini) {
+      const end = await geminiStream(persona(), context(40, 80000), gAbort.signal, t => { out += t; paint(); });
+      if (end.blocked || /SAFETY|PROHIBITED|BLOCKLIST|SPII|RECITATION/.test(end.finish)) note = 'Gemini prefirió no responder a esto. Prueba a preguntarlo de otra forma.';
+      else if (end.finish === 'MAX_TOKENS') note = 'La respuesta era demasiado larga y se cortó.';
+    } else if (viaClaude) {
       const c = await claudeClient();
       if (stopped) throw new Error('stopped');
       const req = { model: cModel, max_tokens: 64000, system: persona(), messages: context(40, 80000), output_config: { effort: 'low' } };
@@ -879,7 +1027,7 @@ async function ask() {
     if (stopped) {
       body.innerHTML = md(said || '…'); if (said) { msgs.push({ role: 'assistant', text: said }); save(); }
     } else {
-      body.innerHTML = (said ? md(said) : '') + `<p class="err">${esc(viaClaude ? whyClaude(err) : why(err))}</p>`; S.err();
+      body.innerHTML = (said ? md(said) : '') + `<p class="err">${esc(viaGemini ? whyGemini(err) : viaClaude ? whyClaude(err) : why(err))}</p>`; S.err();
       if (!said) { msgs.pop(); save(); }
     }
   } finally { setBusy(false); ctrl = null; inp.focus(); }
@@ -887,7 +1035,9 @@ async function ask() {
 
 send.innerHTML = ICON_SEND;
 
-const noteHtml = () => '<span class="ainame"></span> ' + (onClaude()
+const noteHtml = () => '<span class="ainame"></span> ' + (onGemini()
+  ? 'usa Gemini de Google por internet y puede equivocarse. Tus mensajes pasan por Google.'
+  : onClaude()
   ? 'usa Claude por internet y puede equivocarse. Tus mensajes pasan por Anthropic.'
   : `funciona en ${DEV} y puede equivocarse. Tus chats no salen de aquí.`);
 const toast = t => {
@@ -918,9 +1068,10 @@ showInst();
 if (WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 if (onClaude()) ready = !!claudeKey;
+if (onGemini()) ready = !!geminiKey;
 renderAll(); settle();
 // wake the chosen local brain on open: from the browser's copy after the first download
-if (brainKey && !onClaude()) wake(brainKey).catch(() => {});
+if (brainKey && !online()) wake(brainKey).catch(() => {});
 }
 </script>
 </body>

@@ -365,6 +365,7 @@ body.calm *,body.calm *::before,body.calm *::after{animation:none!important;tran
       <div class="set"><span>Animaciones</span><button class="sw" id="anim" role="switch" aria-checked="true" aria-label="Animaciones"></button></div>
       <h3 class="sec">Aurora AI</h3>
       <div class="set"><span>Estado<small id="aStat"></small></span><span id="aAct"></span></div>
+      <div class="set"><span>Mente<small id="mTip"></small></span><div class="seg" id="mSeg"></div></div>
       <p class="lead">La mente de Nova. Vive en este aparato: funciona con el procesador y sin internet, y tus chats no salen de aquí.</p>
       <h3 class="sec">Datos</h3>
       <div class="set"><span>Borrar todos los chats<small>No se puede deshacer.</small></span><button class="btn red" id="wipeAll">Borrar</button></div>
@@ -500,7 +501,7 @@ const applyName = () => {
 /* its own memory, kept on this device only */
 const MAX_MEM = 80;
 const memsEl = $('mems');
-let mem = [], memDrawn = false;
+let mem = [], memDrawn = false, memVer = 0;   // memVer: bumped when the user adds or something is forgotten
 try { mem = JSON.parse(load('mem') || '[]').filter(m => m && m.id && m.text); } catch (e) {}
 const keepMem = () => store('mem', JSON.stringify(mem));
 const memRow = (m, fresh) => {
@@ -519,7 +520,7 @@ const renderMem = () => {
 };
 const forget = (id, quiet) => {
   if (!mem.some(x => x.id === id)) return;
-  mem = mem.filter(x => x.id !== id); keepMem();
+  mem = mem.filter(x => x.id !== id); keepMem(); memVer++;
   const li = memsEl.querySelector(`li[data-id="${CSS.escape(id)}"]`);
   if (li) { li.classList.add('out'); setTimeout(() => li.remove(), 260); }
   if (!quiet) S.close();
@@ -539,7 +540,7 @@ const forgetText = v => {
   if (!m) return null;
   forget(m.id, true); return m.text;
 };
-$('madd').onsubmit = e => { e.preventDefault(); const f = $('mnew'); if (remember(f.value)) { f.value = ''; S.mem(); } };
+$('madd').onsubmit = e => { e.preventDefault(); const f = $('mnew'); if (remember(f.value)) { f.value = ''; memVer++; S.mem(); } };
 $('mwipe').onclick = e => twice(e.currentTarget, () => { [...mem].forEach(m => forget(m.id, true)); S.close(); toast('Memoria borrada.'); });
 
 /* the chats: kept on this device, newest first */
@@ -699,12 +700,28 @@ $('tSave').onclick = () => {
 const WLIB = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@3.13.0/esm/index.js';
 const WWASM = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@3.13.0/esm/wasm/wllama.wasm';
 const HF = (repo, file) => `https://huggingface.co/${repo}/resolve/main/${file}`;
+// newer, far cleverer and better at languages. Browsers keep files of at most 2000 MiB for a page, so it is the biggest
+// version of this model under that (1979 MiB); the slightly bigger UD-Q3_K_XL (2030 MiB) gets cut off and crashes.
+const GGUF_L = HF('unsloth/Qwen3-4B-Instruct-2507-GGUF', 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf');
 const GGUF_M = HF('unsloth/Qwen3-1.7B-GGUF', 'Qwen3-1.7B-Q4_K_M.gguf'), GGUF_T = HF('unsloth/Qwen3-0.6B-GGUF', 'Qwen3-0.6B-Q4_K_M.gguf');
-const OLD_GGUF = [HF('unsloth/Qwen3.5-0.8B-GGUF', 'Qwen3.5-0.8B-Q4_K_M.gguf')];   // what phones used before
-// Phones and PCs get the same model; on phones it keeps a shorter memory of the chat so it needs less RAM.
-// Only phones that say they have under 4 GB get a much smaller model, so the browser doesn't close the page.
+const OLD_GGUF = [HF('unsloth/Qwen3.5-0.8B-GGUF', 'Qwen3.5-0.8B-Q4_K_M.gguf'),   // what phones used before
+  HF('unsloth/Qwen3-4B-Instruct-2507-GGUF', 'Qwen3-4B-Instruct-2507-UD-Q3_K_XL.gguf')];   // too big, see above
+const ALL_GGUF = [GGUF_L, GGUF_M, GGUF_T, ...OLD_GGUF];
+// Two minds to choose from in Ajustes: «Lista» (Qwen3 4B 2507) and «Rápida» (Qwen3 1.7B, answers sooner).
+// PCs start with Lista; phones with Rápida, since on a phone's processor Lista takes much longer to answer. On phones the chat memory is shorter,
+// so it needs less RAM; phones that say they have under 4 GB only get a much smaller Rápida, so the page isn't closed.
 const LOWMEM = PHONE && navigator.deviceMemory > 0 && navigator.deviceMemory < 4;
-const AURORA = LOWMEM ? { url: GGUF_T, size: '400 MB', ctx: 2048 } : { url: GGUF_M, size: '1 GB', ctx: PHONE ? 2048 : 4096 };
+const MINDS = {
+  lista: { url: GGUF_L, size: '2 GB', ctx: PHONE ? 2048 : 4096 },
+  rapida: LOWMEM ? { url: GGUF_T, size: '400 MB', ctx: 2048 } : { url: GGUF_M, size: '1 GB', ctx: PHONE ? 2048 : 4096 },
+};
+let mindKey = load('mind');
+if (!MINDS[mindKey] || (LOWMEM && mindKey === 'lista')) mindKey = PHONE ? 'rapida' : 'lista';
+// the last visit died while Lista went into memory (a phone can close the page): use Rápida from now on
+const crashed = load('loadtry') === 'lista' && mindKey === 'lista';
+if (crashed) { mindKey = 'rapida'; store('mind', 'rapida'); }
+store('loadtry', '');
+let AURORA = MINDS[mindKey];
 const sizeOf = () => AURORA.size;
 let W = null, wl = null, wlUrl = null;
 let waking = null, ready = false, bootErr = null, bootDetail = '', loadPct = 0, lastLoad = null;
@@ -714,28 +731,33 @@ let brainKey = load('brain');
 if (['mini', 'ligera', 'lista', 'media', 'aurora'].includes(brainKey)) { if (brainKey !== 'aurora') store('brain', 'aurora'); brainKey = 'aurora'; }
 else brainKey = null;
 const wlib = async () => W || (W = await import(WLIB));
-const pretty = id => (id || '').replace(/^.*\//, '').replace(/\.gguf$/i, '').replace(/-Q\d_K_M$/i, '').replace(/-/g, ' ');
+const pretty = id => (id || '').replace(/^.*\//, '').replace(/\.gguf$/i, '').replace(/-(UD-)?I?Q\d\w*$/i, '').replace(/-Instruct(-\d+)?$/i, '').replace(/-/g, ' ');
 const netErr = m => /Failed to fetch|NetworkError|network|ERR_INTERNET|dynamically imported|download_error/i.test(m);
 const why = err => {
   const m = String((err && (err.message || err)) || '') + ' ' + String((err && err.type) || '');
+  if (/cut-off/.test(m)) return `Esa mente no cabe en el almacenamiento de ${THIS}. Pulsa «Reintentar» para usar la «Rápida» (${MINDS.rapida.size}).`;
+  if (/has crashed|\(ABORT\)|unreachable/i.test(m)) return 'Aurora AI se trabó. Pulsa «Reintentar» y la vuelvo a abrir.';
   if (/quota|QuotaExceeded|storage|disk|NoModificationAllowed/i.test(m)) return `No queda espacio en ${THIS} para guardar Aurora AI. Libera espacio y vuelve a intentarlo.`;
-  if (/memory|OOM|allocation|out of bounds|Aborted/i.test(m)) return `${PHONE ? 'Tu móvil' : 'Tu PC'} se quedó sin memoria con Aurora AI. Cierra otras apps o pestañas y vuelve a intentarlo.`;
+  if (/memory|OOM|allocation|out of bounds|Aborted/i.test(m)) return `${PHONE ? 'Tu móvil' : 'Tu PC'} se quedó sin memoria con Aurora AI. Cierra otras apps o pestañas y vuelve a intentarlo${mindKey === 'lista' ? ', o elige la mente «Rápida» en Ajustes, que necesita menos' : ''}.`;
   if (netErr(m) || /fetch|Failed to load|import/i.test(m)) return stored ? 'No pude abrir Aurora AI. Vuelve a intentarlo.' : 'No pude descargar Aurora AI. Revisa tu conexión y vuelve a intentarlo: internet solo hace falta para esta descarga.';
   if (/context|n_ctx|kv.?cache/i.test(m)) return 'La conversación es demasiado larga para Aurora AI. Empieza un chat nuevo.';
   return 'Algo falló con Aurora AI.';
 };
 const auroraBusy = () => brainKey === 'aurora' && !!waking && !ready;
 const auroraStatus = () => auroraBusy() ? `${stored === false ? 'Descargando' : 'Cargando'}… ${loadPct}%`
-  : ready ? `Lista. Funciona en ${DEV} con ${pretty(wlUrl)}, sin internet.`
+  : ready ? `Activa. Funciona en ${DEV} con ${pretty(wlUrl)}, sin internet.`   // not «Lista»: that is the name of a mind
   : bootErr ? bootErr
   : stored ? `Descargada en ${THIS}. Funciona sin internet.`
   : `Sin descargar. Ocupa ${sizeOf()}.`;
 const drawBrains = () => {
   $('pickName').textContent = brainKey === 'aurora' ? 'Aurora AI' : 'Descargar Aurora';
   $('aStat').textContent = auroraStatus();
+  $('mSeg').innerHTML = seg([['rapida', 'Rápida', 'Responde antes, pero es menos lista'], ['lista', 'Lista', 'Mucho más lista y mejor con idiomas']], mindKey, v => v === 'lista' && LOWMEM);
+  $('mTip').textContent = mindKey === 'lista' ? `Mucho más lista y mejor con idiomas. Ocupa ${MINDS.lista.size}${PHONE ? '; en el móvil tarda bastante más en responder' : ''}.` : `Responde antes, pero es menos lista. Ocupa ${MINDS.rapida.size}.`;
   const has = stored || ready;
   $('aAct').innerHTML = auroraBusy() ? '' : has ? '<button type="button" class="btn red" id="aRm">Quitar</button>' : `<button type="button" class="btn pri" id="aGet">${bootErr ? 'Reintentar' : 'Descargar'}</button>`;
 };
+$('mSeg').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) setMind(b.dataset.v); };
 $('aAct').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'aGet') { closeModal(); install(); }
@@ -790,7 +812,15 @@ const wakeCpu = async () => {
   // half the cores (up to 8); on phones one fewer, so the screen keeps a fast core for itself
   const cores = navigator.hardwareConcurrency || 2;
   const threads = Math.max(1, Math.min(8, Math.floor(cores / 2)) - (PHONE ? 1 : 0));
-  await w.loadModelFromUrl(AURORA.url, { n_ctx: AURORA.ctx, n_gpu_layers: 0, n_threads: threads, progressCallback: ({ loaded, total }) => setLoad(total ? loaded / total * .98 : 0, `Fetching ${Math.round(loaded / 1e6)} MB`) });
+  await w.loadModelFromUrl(AURORA.url, { n_ctx: AURORA.ctx, n_gpu_layers: 0, n_threads: threads, progressCallback: ({ loaded, total }) => { if (total && loaded >= total) store('loadtry', mindKey); setLoad(total ? loaded / total * .98 : 0, `Fetching ${Math.round(loaded / 1e6)} MB`); } });
+  store('loadtry', '');
+  // a browser that keeps smaller files than the model cuts it off without saying so, and it would crash when asked:
+  // check the saved copy is whole, and if not, delete it
+  if (!(await new W.ModelManager().getModels()).some(m => m.url === AURORA.url)) {
+    try { await w.exit(); } catch (e) {}
+    try { for (const m of await new W.ModelManager().getModels({ includeInvalid: true })) if (m.url === AURORA.url) await m.remove(); } catch (e) {}
+    throw new Error('cut-off');
+  }
   setLoad(1, 'Loading');
   wl = w; wlUrl = AURORA.url;
   return w;
@@ -800,15 +830,18 @@ const wake = () => {
   ready = false; bootErr = null; bootDetail = ''; loadPct = 0; lastLoad = null; drawBrains(); sync();
   return waking = wakeCpu().then(w => {
     if (brainKey !== 'aurora') { dropLocal(); return w; }   // removed meanwhile
-    ready = true; stored = true; settle(); prewarm();
+    ready = true; stored = true; settle(); prewarm(); pruneOthers();
     if (log.querySelector('.hello')) hello();
     if (!was) { toast('Aurora AI está lista. Desde ahora funciona sin internet.'); S.done(); }
     return w;
   }, err => {
     console.warn('Brain failed:', err);
+    store('loadtry', '');   // it failed without closing the page: not a memory crash
     waking = null;
     if (brainKey !== 'aurora') throw err;
-    bootErr = why(err); bootDetail = String((err && (err.message || err)) || '').slice(0, 220); settle();
+    bootErr = why(err); bootDetail = String((err && (err.message || err)) || '').slice(0, 220);
+    if (/cut-off/.test(bootDetail)) { stored = false; if (mindKey === 'lista') { mindKey = 'rapida'; store('mind', 'rapida'); AURORA = MINDS.rapida; } drawBrains(); }
+    settle();
     if (log.querySelector('.hello')) hello(); else toast(bootErr);
     S.err(); throw err;
   });
@@ -820,6 +853,20 @@ const install = () => {
   bootErr = null; ready = false;
   if (!msgs.length) hello();
   wake().catch(() => {});
+};
+// after switching minds, the other one's file goes, so it doesn't take up space twice
+const pruneOthers = async () => {
+  try { for (const m of await new W.ModelManager().getModels({ includeInvalid: true })) if (ALL_GGUF.includes(m.url) && m.url !== AURORA.url) await m.remove(); } catch (e) {}
+};
+const setMind = k => {
+  if (k === mindKey || !MINDS[k] || (LOWMEM && k === 'lista')) return;
+  if (auroraBusy() || busy) { toast('Espera a que Aurora AI termine.'); return; }
+  mindKey = k; store('mind', k); AURORA = MINDS[k];
+  dropCpu(); ready = false; bootErr = null; stored = null; loadPct = 0; lastLoad = null; S.attach();
+  drawBrains();
+  if (brainKey !== 'aurora') { checkStored(); if (!msgs.length) hello(); return; }
+  sessionStorage.setItem('nova-get', '1');
+  checkStored().finally(() => { wake().catch(() => {}); if (!msgs.length) hello(); });
 };
 /* is Aurora AI downloaded here? */
 const checkStored = async () => {
@@ -843,7 +890,7 @@ const cleanOld = async (force = false) => {
 };
 const removeAurora = async () => {
   dropLocal(); ready = false; bootErr = null; brainKey = null; store('brain', '');
-  try { await wlib(); for (const m of await new W.ModelManager().getModels({ includeInvalid: true })) if ([GGUF_M, GGUF_T, ...OLD_GGUF].includes(m.url)) await m.remove(); } catch (e) {}
+  try { await wlib(); for (const m of await new W.ModelManager().getModels({ includeInvalid: true })) if (ALL_GGUF.includes(m.url)) await m.remove(); } catch (e) {}
   await cleanOld(true);
   stored = false; settle();
   if (!msgs.length) hello();
@@ -915,6 +962,7 @@ log.addEventListener('click', e => {
   if (c) { copyText(c.closest('.code').querySelector('code').textContent, c, 'Copiado'); return; }
   const a = e.target.closest('[data-a]'); if (!a) return;
   if (a.dataset.a === 'copy') copyText(a.closest('.turn')._text || '', a);
+  else if (broken) reopen();
   else ask({ regen: true });
 });
 const toB = $('toBottom');
@@ -943,8 +991,9 @@ const hello = () => {
       + `<h1>${bootErr ? 'No pude cargar mi mente' : 'Mi mente vive en tu aparato'}</h1>`
       + (bootErr
         ? `<p class="err">${esc(bootErr)}${bootDetail ? `<small>Detalle: ${esc(bootDetail)}</small>` : ''}</p>`
+        : !WEB ? '<p class="sub">Abierta como archivo no puedo guardar mi mente, Aurora AI. Ábreme desde mi web: la primera vez la descargo y después funciono sin internet.</p>'
         : `<p class="sub">Se llama Aurora AI. ${stored ? 'Ya está descargada en ' + THIS + '.' : `Se descarga una sola vez (${sizeOf()})${PHONE ? ', mejor con wifi' : ''}.`} Después funciono sin internet, con el procesador de ${DEV}, y tus chats no salen de aquí.</p>`)
-      + `<button type="button" class="btn pri go" id="goAurora">${label}</button>`;
+      + (WEB ? `<button type="button" class="btn pri go" id="goAurora">${label}</button>` : `<a class="btn pri go" href="${SITE}">Abrir Nova en su web</a>`);
   } else if (!ready) {
     inner = `<h1>${stored === false ? 'Descargando Aurora AI…' : 'Cargando Aurora AI…'}</h1>`
       + `<p class="sub">${stored !== false ? 'Tardo unos segundos.' : `Se descarga una sola vez (${sizeOf()}) y luego funciona sin internet. Puede tardar unos minutos${PHONE ? '; mejor con wifi' : ''}.`}</p>`
@@ -1016,14 +1065,25 @@ const thirdPerson = v => v
   .replace(/^me (gusta|gustan|encanta|encantan)\b/i, (_, w) => 'Le ' + w.toLowerCase())
   .replace(/^mis\b/i, 'Sus').replace(/^mi\b/i, 'Su')
   .replace(/^tengo\b/i, 'Tiene').replace(/^vivo\b/i, 'Vive').replace(/^soy\b/i, 'Es').replace(/^estoy\b/i, 'Está');
-const applyTags = t => {
-  const done = [];
+// the words of a text, without accents or case, to compare a memory with what the user wrote
+// (leaving out the words every memory uses: «le gusta», «se llama», «likes»…, in the languages it speaks)
+const COMMON = new Set('llama llamo nombre gusta gustan gusto encanta encantan tiene tengo vive vivo trabaja trabajo estudia esta este esto como para pero muchas mucho anos edad numeste cheama place plac sunt locuieste lucreaza ani called name likes like loves love lives live works work years appelle aime habite travaille'.split(' '));
+const words = s => new Set(String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => (w.length >= 4 || /^\d+$/.test(w)) && !COMMON.has(w)));
+const applyTags = (t, q = '') => {
+  const done = [], said = words(q);
   for (const [, kind, raw] of t.matchAll(TAGS)) {
     const v = raw.replace(/<[^>]*>/g, '').trim();
     if (!v) continue;
     if (!/^(olvid|forget)/i.test(kind)) {
       if (aboutSelf(v)) continue;   // small models sometimes try to remember things about themselves
-      const m = remember(thirdPerson(v)); if (m) done.push(['+', m.text]);
+      const f = thirdPerson(v);
+      // or copy the user's whole question («Tiene 3 manzanas, me como una…»): a fact about the user never says «me» or «yo»
+      if (/(^|[^\p{L}])(me|yo|conmigo)([^\p{L}]|$)|\?/iu.test(f)) continue;
+      // or repeat, maybe translated, what it already remembered: a new fact shares a word with the user's last message
+      const fw = [...words(f)];
+      if (!fw.some(w => said.has(w))) continue;
+      if (mem.some(m => { const mw = words(m.text); return fw.some(w => mw.has(w)); })) continue;   // already known, said another way
+      const m = remember(f); if (m) done.push(['+', m.text]);
     }
     else { const gone = forgetText(v); if (gone) done.push(['-', gone]); }
   }
@@ -1064,21 +1124,22 @@ const trainText = local => {
 };
 // Aurora runs on the processor, where every word of these instructions costs time before the answer starts:
 // they are kept short, and what changes (the date, the memories) goes last, so the rest is reused between messages
-const persona = (local = true) => {
+const memText = () => (mem.length ? mem.slice(-15).map(m => '- ' + m.text).join('\n') : '(nada todavía)') + (T.user ? `\n- Se llama ${T.user}.` : '');
+const persona = (local = true, memories = memText()) => {
   const dev = PHONE ? 'móvil' : 'ordenador';
   return `Te llamas ${aiName}. Eres una IA cercana, directa y precisa: hablas como una persona, no como un manual. No vives en internet: funcionas dentro del ${dev} de la persona que te habla, así que no puedes buscar en la web ni sabes noticias recientes.
 
 Cómo respondes:
-- En el idioma del usuario; en español, de tú.
-- Primero la respuesta; si la pregunta es corta, contesta corto.
+- Siempre en el idioma del último mensaje del usuario, aunque antes hablarais en otro: si escribe en inglés, todo en inglés; en rumano, todo en rumano; sin mezclar idiomas. En español, de tú. Si te piden traducir, hazlo con naturalidad, como alguien nativo.
+- Primero la respuesta; si la pregunta es corta, contesta corto. Si es difícil, piensa paso a paso y explícalo claro.
 - Viñetas para listas y bloques \`\`\` para código.
 - Si no sabes algo, dilo; no inventes datos. En cuentas, comprueba el resultado.
 
-Memoria: cuando el usuario te cuente algo suyo que valga la pena recordar (su nombre, gustos, proyectos, metas), añade al final de tu respuesta una etiqueta por dato. Ejemplo: si dice «me llamo Ana y me encanta el fútbol», terminas con <recordar>Se llama Ana</recordar><recordar>Le encanta el fútbol</recordar>. Si te pide olvidar algo, añade <olvidar>el recuerdo</olvidar>. Nunca guardes nada sobre ti ni contraseñas. No menciones estas etiquetas.${trainText(local)}
+Memoria: cuando el usuario te cuente algo suyo que valga la pena recordar (su nombre, edad, gustos, trabajo, proyectos, metas), añade al final de tu respuesta una etiqueta por dato nuevo de su último mensaje, en el idioma en que lo dijo; lo que ya recuerdas no se repite. Ejemplo: si dice «me llamo Ana y me encanta el fútbol», terminas con <recordar>Se llama Ana</recordar><recordar>Le encanta el fútbol</recordar>. Si te pide olvidar algo, añade <olvidar>el recuerdo</olvidar>. No guardes preguntas, cuentas ni ejercicios, nada sobre ti ni contraseñas. No menciones estas etiquetas.${trainText(local)}
 
 Fecha de hoy (dila solo si te la preguntan): ${today()}.
 Lo que recuerdas del usuario:
-${mem.length ? mem.slice(-15).map(m => '- ' + m.text).join('\n') : '(nada todavía)'}${T.user ? `\n- Se llama ${T.user}.` : ''}`;
+${memories}`;
 };
 
 /* the newest messages that fit the brain's window, starting with one of the user's */
@@ -1096,18 +1157,53 @@ const context = (maxN = 16, maxC = 6000) => {
 // Before its first answer Aurora has to read its instructions, which takes a while on a processor.
 // It reads them as soon as it opens, while the user is still typing; later answers reuse that reading.
 let warm = null;
+// If the engine ever crashes, it keeps the downloaded file locked until the page reloads; trying again in the same
+// page would look like a missing file and download it all again. So after a crash, «Reintentar» reloads the page.
+let broken = false;
+const isCrash = e => /has crashed|\(ABORT\)|unreachable/i.test(String((e && (e.message || e)) || ''));
+// On its own it does that only once in a row (a mind that always crashes must not reload forever); a tap always does.
+const reopen = auto => {
+  if (auto && sessionStorage.getItem('nova-reopen')) return false;
+  sessionStorage.setItem('nova-reopen', '1'); sessionStorage.setItem('nova-coi-ask', '1'); location.reload(); return true;
+};
 const prewarm = () => {
   if (!wl || busy || warm) return;
   warm = wl.createChatCompletion({ messages: [{ role: 'system', content: persona(true) }, { role: 'user', content: 'Hola' }], max_tokens: 1, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } })
-    .catch(e => console.warn('Warm-up failed:', e)).finally(() => { warm = null; });
+    .catch(e => { console.warn('Warm-up failed:', e); if (isCrash(e)) broken = true; }).finally(() => { warm = null; });
 };
 // one streamed answer from Aurora AI on this device's processor; onText(piece)
+// The memories in the instructions stay as they were when the chat began: if they changed mid-chat, Aurora would have to
+// re-read the whole chat before its next answer, which takes long on a processor. What it learns in a chat is already
+// in that chat's messages, and the next chat starts with it. What the user adds or has forgotten counts at once.
+const memSnap = new WeakMap();
+// The small mind tends to answer in Spanish whatever it is asked in. When the user's message is clearly in another
+// language, a short note in that language goes after it (only in what Aurora reads, never in the chat), so it answers in it.
+const LANGS = {
+  es: ['', 'el los las es y qué cómo por para hola mi una con me lo en del soy estás quiero puedes pero también'],
+  en: ['(Reply in English.)', 'the is are what my your you and how why can please hello hi it this that with for do does name i\'m don\'t me tell'],
+  ro: ['(Răspunde în română.)', 'și este ce cum eu îmi mă să pentru care sunt salut bună poți vreau ești despre spune mulțumesc'],
+  fr: ['(Réponds en français.)', 'les est et je vous quoi comment pourquoi bonjour mon ma des une pas avec pour c\'est suis merci'],
+  pt: ['(Responda em português.)', 'você olá obrigado não é meu minha um isso está obrigada'],
+  it: ['(Rispondi in italiano.)', 'il è che ciao sono mio mia perché della grazie'],
+};
+const LANGW = Object.fromEntries(Object.entries(LANGS).map(([k, [, w]]) => [k, new Set(w.split(' '))]));
+const langNote = text => {
+  const toks = String(text).toLowerCase().split(/[^\p{L}']+/u).filter(Boolean);
+  const score = k => toks.filter(w => LANGW[k].has(w)).length;
+  let best = 'es', top = score('es');
+  for (const k of Object.keys(LANGS)) { const s = score(k); if (s > top) { best = k; top = s; } }
+  return best !== 'es' && top >= 2 ? LANGS[best][0] : '';
+};
 const localStream = async (signal, onText) => {
-  const sys = persona(true);
-  const max = PHONE ? 700 : 1400;
+  const snap = memSnap.get(msgs);
+  if (!snap || snap.ver !== memVer) memSnap.set(msgs, { ver: memVer, text: memText() });
+  const sys = persona(true, memSnap.get(msgs).text);
+  const max = PHONE ? 700 : 1600;
   // Aurora's window is AURORA.ctx tokens (about 3 characters each): the instructions, the chat and the answer must all fit
   const room = Math.max(800, (AURORA.ctx - max - 160) * 3 - sys.length);
   const messages = [{ role: 'system', content: sys }, ...context(10, Math.min(3500, room))];
+  const last = messages[messages.length - 1], note = last && last.role === 'user' ? langNote(last.content) : '';
+  if (note) messages[messages.length - 1] = { role: 'user', content: last.content + '\n\n' + note };
   // Qwen's own advice for answering straight away; a presence penalty stops small models from looping
   const it = await wl.createChatCompletion({ messages, stream: true, abortSignal: signal, max_tokens: max, temperature: .7, top_p: .8, top_k: 20, min_p: 0, penalty_present: 1, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } });
   for await (const ch of it) { const d = ch.choices && ch.choices[0] && ch.choices[0].delta; if (d && d.content) onText(d.content); }
@@ -1156,20 +1252,22 @@ async function ask(opt = {}) {
   try {
     if (!(ready && wl)) await (waking || wake());
     if (warm) await warm;
+    if (broken && reopen(true)) await new Promise(() => {});
     if (stopped) throw new Error('stopped');
     await localStream(gAbort.signal, t => { out += t; later(); });
     flush();
     const said = visible(out);
+    sessionStorage.removeItem('nova-reopen');
     box.innerHTML = md(said || '…');
     if (said) list.push({ role: 'assistant', text: said });
     keep();
     if (said) finishTurn(box, said);
     if (!stopped) {
       S.done();
-      const learned = applyTags(out);
+      const q = (list.filter(x => x.role === 'user').pop() || {}).text || '';
+      const learned = applyTags(out, q);
       // the small model often forgets its memory tags: the plainest facts the user said are kept anyway
       if (!learned.some(x => x[0] === '+')) {
-        const q = (list.filter(x => x.role === 'user').pop() || {}).text || '';
         for (const f of plainFacts(q)) { const m = remember(f); if (m) learned.push(['+', m.text]); }
       }
       if (learned.length) memChip(box, learned);
@@ -1182,6 +1280,7 @@ async function ask(opt = {}) {
       if (said) { list.push({ role: 'assistant', text: said }); finishTurn(box, said); }
     } else {
       console.warn('Answer failed:', err);
+      if (isCrash(err)) broken = true;
       const detail = String((err && (err.message || err)) || '').slice(0, 220);
       box.innerHTML = (said ? md(said) : '') + `<p class="err">${esc(why(err))}${detail ? `<small>Detalle: ${esc(detail)}</small>` : ''}</p><button type="button" class="btn retry" data-a="retry">Reintentar</button>`;
       S.err();
@@ -1200,6 +1299,8 @@ const toast = t => {
 
 /* installing: Chrome and Edge (Android, Windows) offer a real install; on iPhone it is Safari's «Añadir a pantalla de inicio» */
 const WEB = /^https?:$/.test(location.protocol);
+// opened as a file (as older Windows installs of Nova did), the browser won't let a page keep Aurora: Nova's website can
+const SITE = 'https://alexpaulostoica-alt.github.io/nova/';
 const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let installEvt = null;
@@ -1221,17 +1322,19 @@ if (WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js
 $('wipeAll').onclick = e => twice(e.currentTarget, () => { chats = []; persist(); closeModal(); newChat(); toast('Todos los chats borrados.'); });
 
 /* start */
+if (!WEB) brainKey = null;
 sndBtn.setAttribute('aria-checked', soundOn);
 applyTheme(); applyPal(); applyAnim(); applyName(); applySide(); renderMem(); drawChats();
 renderAll(); settle();
 // starting the sound system takes a moment: do it while idle, not on the first message
 (window.requestIdleCallback || setTimeout)(() => { try { if (soundOn && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, { timeout: 4000 });
+if (crashed) toast(`La mente «Lista» no cupo en la memoria de ${THIS}. Ahora uso la «Rápida»; puedes cambiarla en Ajustes.`);
 // free what the old graphics-card motor downloaded and forget the old internet keys, once, while idle
 (window.requestIdleCallback || setTimeout)(() => cleanOld(), { timeout: 6000 });
 // wake Aurora on open: from this device's copy after the first download, with no internet
 // Without Aurora on this device yet (say, after an update from the graphics-card version), the download waits for the
 // user's tap, so it never spends 500 MB of mobile data on its own; the tap's reload to use more cores carries on with it
-if (brainKey === 'aurora' && sessionStorage.getItem('nova-get')) wake().catch(() => {});
+if (brainKey === 'aurora' && sessionStorage.getItem('nova-get')) { checkStored(); wake().catch(() => {}); }   // checkStored: so the screen says whether it is downloading or loading
 else if (brainKey === 'aurora') checkStored().then(() => {
   if (stored === false) { brainKey = null; store('brain', ''); settle(); if (!msgs.length) hello(); }
   else wake().catch(() => {});

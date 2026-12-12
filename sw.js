@@ -2,7 +2,16 @@
 // The app itself is fetched fresh when online (so updates arrive) and from the copy when offline.
 // Versioned libraries from jsDelivr never change, so they are kept after the first download.
 // Everything else (Claude, the brain downloads, which the app stores itself) goes straight to the network.
-const CACHE = 'nova-v4';
+// The page itself gets two headers that let it share memory between threads, so Aurora AI on the processor
+// can use several cores at once ('credentialless' keeps libraries and downloads from other sites working).
+const CACHE = 'nova-v5';
+const isolated = res => {
+  if (!res || !res.status) return res;
+  const h = new Headers(res.headers);
+  h.set('Cross-Origin-Opener-Policy', 'same-origin');
+  h.set('Cross-Origin-Embedder-Policy', 'credentialless');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+};
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -16,10 +25,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
+    const page = req.mode === 'navigate';
     e.respondWith(fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('index.html'))));
+      return page ? isolated(res) : res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('index.html')).then(r => page ? isolated(r) : r)));
   } else if (url.hostname === 'cdn.jsdelivr.net') {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }

@@ -1,10 +1,12 @@
 // Nova's service worker: keeps a copy of the app so it opens without internet.
 // The app itself is fetched fresh when online (so updates arrive) and from the copy when offline.
-// Versioned libraries from jsDelivr never change, so they are kept after the first download.
+// Versioned libraries and fonts from jsDelivr never change, so they are kept after the first download, in a cache of their own
+// that updates of the app leave alone. Images from Pollinations are left to the browser: passed through here, the service
+// refuses them, and the browser keeps them by itself (they come marked to be kept for a year).
 // Everything else (the one-time download of Aurora AI, which the app stores itself) goes straight to the network.
 // The page itself gets two headers that let it share memory between threads, so Aurora AI on the processor
 // can use several cores at once ('credentialless' keeps libraries and downloads from other sites working).
-const CACHE = 'nova-v9';
+const CACHE = 'nova-v10', LIB = 'nova-lib';
 const isolated = res => {
   if (!res || !res.status) return res;
   const h = new Headers(res.headers);
@@ -18,7 +20,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^nova-v/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -32,7 +34,7 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('index.html')).then(r => page ? isolated(r) : r)));
   } else if (url.hostname === 'cdn.jsdelivr.net') {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      if (res.ok) { const copy = res.clone(); caches.open(LIB).then(c => c.put(req, copy)); }
       return res;
     })));
   }

@@ -1,10 +1,10 @@
 // Nova's service worker: keeps a copy of the app so it opens without internet.
 // The app itself is fetched fresh when online (so updates arrive) and from the copy when offline.
 // Versioned libraries from jsDelivr never change, so they are kept after the first download.
-// Everything else (Claude, the brain downloads, which the app stores itself) goes straight to the network.
+// Everything else (the one-time download of Aurora AI, which the app stores itself) goes straight to the network.
 // The page itself gets two headers that let it share memory between threads, so Aurora AI on the processor
 // can use several cores at once ('credentialless' keeps libraries and downloads from other sites working).
-const CACHE = 'nova-v7';
+const CACHE = 'nova-v8';
 const isolated = res => {
   if (!res || !res.status) return res;
   const h = new Headers(res.headers);

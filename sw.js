@@ -6,7 +6,7 @@
 // Everything else (the one-time download of Aurora AI, which the app stores itself) goes straight to the network.
 // The page itself gets two headers that let it share memory between threads, so Aurora AI on the processor
 // can use several cores at once ('credentialless' keeps libraries and downloads from other sites working).
-const CACHE = 'nova-v10', LIB = 'nova-lib';
+const CACHE = 'nova-v11', LIB = 'nova-lib';
 const isolated = res => {
   if (!res || !res.status) return res;
   const h = new Headers(res.headers);

@@ -4,381 +4,404 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Nova</title>
-<meta name="description" content="Nova: tu IA, con cerebro propio, con Gemini o con Claude.">
-<meta name="theme-color" content="#0b1726">
+<meta name="description" content="Nova: tu IA, con Aurora AI, Gemini o Claude.">
+<meta name="theme-color" content="#212121">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Nova">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1726'/%3E%3Cpolygon points='32,11 36.2,27.8 53,32 36.2,36.2 32,53 27.8,36.2 11,32 27.8,27.8' fill='%234fb3e8'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23212121'/%3E%3Cpath d='M22 44V20l20 24V20' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem('nova-local-v1-theme')||'system';if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
-:root{color-scheme:dark;--bg:#0b1726;--s1:#12213a;--s2:#192c48;--ink:#f3f6fa;--soft:#aab8ca;--mute:#71839a;--line:rgba(255,255,255,.08);--acc:#4fb3e8;--hot:#ff7a1a;--head:Outfit,Inter,system-ui,sans-serif;--out:cubic-bezier(.16,1,.3,1);--io:cubic-bezier(.65,0,.35,1)}
+:root{color-scheme:dark;--bg:#212121;--side:#181818;--hover:rgba(255,255,255,.06);--press:rgba(255,255,255,.1);--bubble:#303030;--field:#303030;--pop:#353535;--modal:#2a2a2a;--ink:#ececec;--hi:#fff;--soft:#b4b4b4;--mute:#8e8e8e;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--btn:#fff;--btnink:#0d0d0d;--blue:#4ea8ff;--red:#ff8583;--code:#171717;--shadow:0 10px 36px rgba(0,0,0,.5);--font:ui-sans-serif,-apple-system,system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;--out:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.2,1,.3,1.04)}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--side:#f9f9f9;--hover:rgba(0,0,0,.045);--press:rgba(0,0,0,.08);--bubble:#f1f1f1;--field:#fff;--pop:#fff;--modal:#fff;--ink:#0d0d0d;--hi:#000;--soft:#5d5d5d;--mute:#8f8f8f;--line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.15);--btn:#0d0d0d;--btnink:#fff;--blue:#0a84ff;--red:#d92d20;--code:#f7f7f7;--shadow:0 10px 36px rgba(0,0,0,.13)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;letter-spacing:-.005em}
-button,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
-:focus-visible{outline:1.5px solid var(--acc);outline-offset:3px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* atmosphere: a still night sky over a planet's horizon, lit at the rim by the accent colour */
-.horizon{position:fixed;left:50%;bottom:calc(16vh - 200vmax);width:200vmax;height:200vmax;margin-left:-100vmax;border-radius:50%;z-index:0;pointer-events:none;background:#0e1c30;box-shadow:0 -1px 0 color-mix(in srgb,var(--acc) 55%,transparent),0 -30px 90px -30px color-mix(in srgb,var(--acc) 35%,transparent);transition:box-shadow 1s var(--io)}
-.stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;background:
-  radial-gradient(1.4px 1.4px at 12% 18%,#fff 98%,transparent),radial-gradient(1px 1px at 28% 9%,#fff 98%,transparent),radial-gradient(1.2px 1.2px at 47% 22%,#cfe6ff 98%,transparent),
-  radial-gradient(1px 1px at 63% 12%,#fff 98%,transparent),radial-gradient(1.6px 1.6px at 81% 26%,#fff 98%,transparent),radial-gradient(1px 1px at 92% 8%,#cfe6ff 98%,transparent),
-  radial-gradient(1px 1px at 7% 41%,#fff 98%,transparent),radial-gradient(1.2px 1.2px at 71% 39%,#fff 98%,transparent),radial-gradient(1px 1px at 38% 35%,#cfe6ff 98%,transparent)}
+/* layout: a sidebar with the chats, and the conversation */
+.shell{display:flex;height:100vh;height:100dvh}
+#side{width:260px;flex:none;display:flex;flex-direction:column;background:var(--side);padding:8px 8px 10px;transition:margin-left .35s var(--out),transform .35s var(--out)}
+body.noside #side{margin-left:-260px}
+.stop{display:flex;align-items:center;justify-content:space-between;height:44px;margin-bottom:8px}
+.ib{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--soft);transition:background .2s,color .2s}
+.ib:hover{background:var(--hover);color:var(--ink)}
+.ib svg{width:20px;height:20px}
+.logo{color:var(--ink)}
+.logo svg{width:22px;height:22px;stroke-width:2.6}
+.nav{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border-radius:10px;font-size:14px;text-align:left;transition:background .2s}
+.nav:hover{background:var(--hover)}
+.hist{flex:1;overflow-y:auto;margin:20px -4px 0;padding:0 4px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.hist h4{margin:0 10px 4px;font-size:13px;font-weight:500;color:var(--mute)}
+.chat{display:flex;align-items:center;gap:4px;height:36px;padding:0 4px 0 10px;border-radius:10px;font-size:14px;cursor:pointer;transition:background .2s}
+.chat:hover{background:var(--hover)}
+.chat.on{background:var(--press)}
+.chat span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.del{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mute);opacity:0;transition:opacity .2s,color .2s,background .2s}
+.chat:hover .del,.chat.on .del,.del:focus-visible,.del.sure{opacity:1}
+.del:hover{color:var(--ink);background:var(--hover)}
+.del.sure{color:var(--red)}
+.del svg{width:16px;height:16px}
+.none{margin:4px 10px;font-size:13px;color:var(--mute)}
+.sbot{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.sscrim{display:none}
 
-/* flat surfaces with a hairline edge */
-.glass{position:relative;background:var(--s1);border:1px solid var(--line);transition:border-color .4s var(--out),background .4s var(--out)}
-.glass:hover{border-color:rgba(255,255,255,.16)}
+.main{flex:1;display:flex;flex-direction:column;position:relative;min-width:0}
+header{display:flex;align-items:center;gap:4px;height:56px;padding:0 10px;flex:none;position:relative;z-index:10}
+.sp{flex:1}
+.only-closed{display:none}
+body.noside .only-closed{display:grid}
+.pwrap{position:relative;display:flex;align-items:center;gap:8px}
+.pick{display:flex;align-items:center;gap:5px;height:38px;padding:0 10px;border-radius:10px;font-size:18px;font-weight:500;white-space:nowrap;transition:background .2s}
+.pick:hover,.pick.open{background:var(--hover)}
+.pick svg{width:16px;height:16px;color:var(--mute);stroke-width:2.2;transition:transform .3s var(--out)}
+.pick.open svg{transform:rotate(180deg)}
+.state{font-size:13px;color:var(--mute);white-space:nowrap}
+.hbtn{display:flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 12px;border-radius:999px;border:1px solid var(--line2);font-size:14px;font-weight:500;transition:background .2s}
+.hbtn:hover{background:var(--hover)}
 
-.app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:auto 1fr auto;max-width:780px;margin:0 auto;padding:16px 20px 18px}
-
-header{display:flex;align-items:center;gap:6px;padding:6px 0 10px;animation:in .9s var(--out) both}
-header h1{margin:0;font:600 19px/1 var(--head);flex:1;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
-/* the mark: a four-pointed star, Nova's own */
-.mark{width:20px;height:20px;flex:none;display:inline-block;background:var(--acc);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);transition:background .6s var(--io)}
-.busy .mark{animation:twinkle 1.6s var(--io) infinite}
-@keyframes twinkle{50%{transform:rotate(45deg) scale(.72)}}
-.state{font-size:12.5px;font-weight:400;color:var(--mute);transition:opacity .4s}
-
-.ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--soft);transition:background .3s var(--out),color .3s}
-.ib:hover{background:rgba(255,255,255,.06);color:var(--ink)}
-.ib:active{background:rgba(255,255,255,.1)}
-.ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.inst{height:36px;padding:0 14px;border-radius:12px;font-size:13.5px;font-weight:500;margin-right:4px;background:var(--acc);color:#07121f;animation:in .6s var(--out) both;transition:transform .4s var(--out)}
-.inst:hover{transform:translateY(-1px)}
-.inst[hidden]{display:none}
-.wave{transition:opacity .35s var(--out)}
-.ib.off .wave{opacity:0}
-
-#log{overflow-y:auto;padding:12px 2px 28px;display:flex;flex-direction:column;gap:26px;mask-image:linear-gradient(transparent,#000 20px,#000 calc(100% - 32px),transparent);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
-
-.hello{margin:auto 0;padding:0 4px 6vh;animation:in 1s var(--out) both}
-.who{display:flex;align-items:center;gap:9px;font:600 15px/1 var(--head);color:var(--acc);margin-bottom:14px}
-.who .mark{width:16px;height:16px}
-.hello h2{font:600 clamp(32px,5.4vw,46px)/1.05 var(--head);margin:0 0 12px;letter-spacing:-.02em}
-.hello p{color:var(--soft);margin:0 0 26px;max-width:46ch;font-size:16px}
-/* suggestions and brain choices: one list, hairline rows, not a grid of tiles */
-.ideas,.brains{display:flex;flex-direction:column;border-top:1px solid var(--line);max-width:560px}
-.idea{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 4px;min-height:52px;border-bottom:1px solid var(--line);font-size:15px;color:var(--soft);line-height:1.4;transition:color .3s,padding .5s var(--out);animation:in .9s var(--out) both}
-.idea b{color:var(--ink);font-weight:500}
-.idea::after{content:"→";margin-left:auto;color:var(--mute);transition:transform .5s var(--out),color .3s}
-.idea:hover{color:var(--ink);padding-left:8px}
-.idea:hover::after{transform:translateX(3px);color:var(--acc)}
-@keyframes in{from{opacity:0;transform:translateY(10px)}}
-
-.msg{animation:msg .7s var(--out) both;overflow-wrap:anywhere}
-@keyframes msg{from{opacity:0;transform:translateY(8px)}}
-.me{align-self:flex-end;max-width:min(80%,560px);padding:10px 16px;border-radius:20px 20px 6px 20px;background:var(--s2)}
-.ai{align-self:stretch;display:grid;grid-template-columns:20px 1fr;gap:14px;padding-right:4%}
-.ai .mark{margin-top:3px;width:16px;height:16px}
-.ai .body{color:#e4e9f0}
-.msg img{display:block;max-width:240px;max-height:240px;border-radius:12px;margin:4px 0 8px}
-.msg pre{background:rgba(0,0,0,.35);border:1px solid var(--line);padding:12px 14px;border-radius:12px;font-size:13.5px;margin:10px 0;overflow-x:auto}
-.msg code{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.9em}
-.msg p{margin:0 0 10px}.msg p:last-child{margin:0}
-.msg b{font-weight:600;color:var(--ink)}
-.err{color:#f2a8b5}
+/* the conversation */
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:30px;padding:12px 0 36px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.turn{width:100%;max-width:800px;margin:0 auto;padding:0 24px;animation:up .4s var(--out) both}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.turn.me{display:flex;justify-content:flex-end}
+.bubble{max-width:70%;background:var(--bubble);border-radius:20px;padding:9px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.turn.ai .body{line-height:1.7;overflow-wrap:anywhere}
+.body p{margin:0 0 14px}.body p:last-child{margin-bottom:0}
+.body ul,.body ol{margin:0 0 14px;padding-left:26px}.body li{margin:6px 0;padding-left:2px}
+.body>:last-child{margin-bottom:0}
+.body h3{font-size:20px;font-weight:600;line-height:1.35;margin:24px 0 10px}.body h4{font-size:17px;font-weight:600;margin:20px 0 8px}
+.body>h3:first-child,.body>h4:first-child{margin-top:0}
+.body blockquote{margin:0 0 14px;padding-left:14px;border-left:3px solid var(--line2);color:var(--soft)}
+.body b{font-weight:600;color:var(--hi)}
+.body i{font-style:italic}
+.body code{font:14px var(--mono);background:var(--bubble);border-radius:6px;padding:2px 5px}
+.code{margin:6px 0 16px;border-radius:16px;background:var(--code);border:1px solid var(--line);overflow:hidden}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0 16px;font-size:12.5px;color:var(--soft)}
+.cpy{display:flex;align-items:center;gap:5px;height:28px;padding:0 8px;border-radius:8px;font-size:12.5px;color:var(--soft)}
+.cpy:hover{background:var(--hover);color:var(--ink)}
+.cpy svg{width:14px;height:14px}
+.code pre{margin:0;padding:10px 16px 16px;overflow-x:auto;font:14px/1.6 var(--mono)}
+.code pre code{background:none;padding:0;font-size:inherit;border-radius:0}
 .body .fresh{animation:fade .5s var(--out) both}
 @keyframes fade{from{opacity:0}}
-.think{display:flex;gap:5px;padding-top:9px}
-.think i{width:5px;height:5px;border-radius:50%;background:var(--soft);animation:pulse 1.4s var(--io) infinite}
-.think i:nth-child(2){animation-delay:.18s}.think i:nth-child(3){animation-delay:.36s}
-@keyframes pulse{0%,100%{opacity:.2}50%{opacity:.9}}
+.acts{display:flex;gap:2px;margin:6px 0 0 -8px;opacity:0;transition:opacity .2s}
+.turn.ai:hover .acts,.turn.ai.last .acts,.acts:focus-within{opacity:1}
+.act{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--soft);flex:none}
+.act:hover{background:var(--hover);color:var(--ink)}
+.act svg{width:17px;height:17px}
+.act.regen{display:none}.turn.ai.last .act.regen{display:grid}
+.dot{display:block;width:13px;height:13px;margin-top:7px;border-radius:50%;background:var(--ink);animation:beat 1.1s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(.55);opacity:.55}}
+.thinking{display:inline-block;font-size:15px;background:linear-gradient(90deg,var(--mute) 35%,var(--ink) 50%,var(--mute) 65%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.8s linear infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+.thought{font-size:14px;color:var(--soft);margin-bottom:10px}
+.err{color:var(--red)}
+.err small{display:block;margin-top:4px;color:var(--mute);font-size:12.5px}
+.retry{margin-top:10px}
+.memnote{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:13px;color:var(--soft);text-align:left;line-height:1.4}
+.memnote:hover{color:var(--ink)}
+.memnote svg{width:15px;height:15px}
 
-/* composer */
-.dock{position:relative;animation:in 1s .08s var(--out) both}
-.composer{border-radius:24px;padding:8px;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:4px;transition:box-shadow .6s var(--out),background .6s var(--out)}
-.composer:focus-within{border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
-textarea{background:none;border:0;outline:0;resize:none;font-size:16px;padding:9px 6px;max-height:200px;line-height:1.5;display:block;width:100%}
-textarea::placeholder{color:var(--mute)}
-textarea:focus-visible{outline:none}
-.plus{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--soft);transition:background .4s var(--out),color .3s}
-.plus:hover{background:rgba(255,255,255,.07);color:var(--ink)}
-.plus svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;transition:transform .6s var(--out)}
-.plus.open{background:rgba(255,255,255,.1);color:var(--ink)}
-.plus.open svg{transform:rotate(45deg)}
-.send{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#07121f;transition:transform .5s var(--out),opacity .4s var(--out),background .4s}
-.send svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.send:disabled{opacity:.18;transform:scale(.92);cursor:default}
-.send:not(:disabled):hover{transform:scale(1.05)}
-.send:not(:disabled):active{transform:scale(.96)}
-.send .ico{transition:transform .5s var(--out),opacity .3s}
-.send.stop{background:var(--ink)}
-
-/* Vivo-style popovers: grow out of the button with a soft spring, dim and blur the rest, items cascade in */
-:root{--spring:cubic-bezier(.2,1,.3,1.05)}
-@supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.034 1.9%,.135 4%,.523 10.9%,.739 15.5%,.888 20.2%,.974 24.6%,1.025 29.4%,1.044 33.5%,1.047 37.6%,1.037 42.6%,1.008 52.9%,.996 62.4%,.996 74%,1)}}
-.pop{position:absolute;padding:6px;border-radius:20px;background:var(--s2);border:1px solid rgba(255,255,255,.08);box-shadow:0 26px 60px -14px rgba(0,0,0,.75);opacity:0;transform:scale(.3);filter:blur(10px);visibility:hidden;pointer-events:none;transition:transform .32s var(--out),opacity .2s var(--out),filter .25s,visibility 0s .32s}
-.pop.show{opacity:1;transform:none;filter:none;visibility:visible;pointer-events:auto;transition:transform .7s var(--spring),opacity .2s var(--out),filter .4s var(--out),visibility 0s}
-.mi{display:flex;width:100%;align-items:center;gap:13px;padding:11px 14px;border-radius:18px;font-size:14.5px;min-height:46px;text-align:left;color:#d7dae3;position:relative;isolation:isolate;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .12s,transform .3s var(--out),color .2s}
-.pop.show .mi{opacity:1;transform:none;transition:opacity .35s var(--out),transform .65s var(--spring),color .2s;transition-delay:calc(var(--i,0) * 45ms + 50ms)}
-.mi::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.07);z-index:-1;opacity:0;transform:scale(.92);transition:opacity .25s,transform .45s var(--spring),background .2s}
-.mi:hover::before{opacity:1;transform:none}
-.mi:active::before{opacity:1;background:rgba(255,255,255,.14);transform:scale(.97)}
-.mi svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.85}
-.mi.red{color:#f2a8b5}
-.pop hr{border:0;height:1px;background:rgba(255,255,255,.07);margin:4px 12px}
-#menu{left:0;bottom:calc(100% + 10px);width:min(250px,calc(100vw - 40px));transform-origin:29px calc(100% + 39px)}
-#dmenu{right:0;top:calc(100% + 4px);width:240px;transform-origin:calc(100% - 20px) -26px}
-.scrim{position:fixed;inset:0;z-index:20;background:rgba(4,5,9,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .4s var(--out)}
-.scrim.on{opacity:1;pointer-events:auto}
-.lift{z-index:30!important}
-.ib,.plus{position:relative;isolation:isolate}
-.ib::before,.plus::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.13);z-index:-1;opacity:0;transform:scale(.5);transition:opacity .35s,transform .55s var(--spring)}
-.ib:active::before,.plus:active::before,.ib[aria-expanded=true]::before,.plus.open::before{opacity:1;transform:none;transition-duration:.15s,.35s}
-.ib[aria-expanded=true]{color:var(--ink)}
-/* the three dots squeeze when pressed, then stretch and cross into an x */
-.dotsx path{fill:none;stroke:currentColor;stroke-width:3.3;stroke-linecap:round;transition:d .65s var(--spring),stroke-width .5s var(--spring),opacity .3s var(--out)}
-.dotsx .d1{d:path("M12 5L12 5")}
-.dotsx .d2{d:path("M12 12L12 12")}
-.dotsx .d3{d:path("M12 19L12 19");transition-delay:.04s}
-#dots:active .d1{d:path("M12 7.5L12 7.5")}
-#dots:active .d3{d:path("M12 16.5L12 16.5")}
-#dots:active path{transition-duration:.18s;transition-delay:0s}
-#dots[aria-expanded=true] .d1{d:path("M7 7L17 17");stroke-width:2}
-#dots[aria-expanded=true] .d2{d:path("M12 12L12 12");stroke-width:0;opacity:0}
-#dots[aria-expanded=true] .d3{d:path("M17 7L7 17");stroke-width:2}
-
-/* header controls */
-header{position:relative;z-index:6}
-.dock{z-index:5}
-.pill{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 11px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--soft);border:1px solid var(--line);background:var(--s1);transition:color .3s,border-color .3s,transform .4s var(--out)}
-.pill:hover{color:var(--ink);border-color:rgba(255,255,255,.18);transform:translateY(-1px)}
-.pill svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-.sheet{right:0;top:calc(100% + 4px);width:min(320px,calc(100vw - 24px));padding:18px;transform-origin:calc(100% - 20px) -26px}
-.sheet>*{opacity:0;transform:translateY(8px);transition:opacity .12s,transform .3s var(--out)}
-.sheet.show>*{opacity:1;transform:none;transition:opacity .35s var(--out),transform .65s var(--spring);transition-delay:calc(var(--i,0) * 45ms + 70ms)}
-.sheet h3{margin:0 0 10px;font-size:15px;font-weight:600}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
-.row small{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
-.row.col{flex-direction:column;align-items:stretch}
-.sw{width:44px;height:26px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;flex:none;transition:background .35s var(--out)}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .45s var(--out)}
-.sw[aria-checked=true]{background:var(--acc)}
-.sw[aria-checked=true]::after{transform:translateX(18px)}
-.sws{display:flex;gap:6px}
-.swatch{width:36px;height:36px;border-radius:50%;border:2px solid transparent;position:relative;transition:transform .4s var(--out),border-color .3s}
-.swatch::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--c)}
-.swatch:hover{transform:translateY(-2px)}
-.swatch[aria-pressed=true]{border-color:var(--c)}
-.danger{width:100%;margin-top:6px;padding:11px;border-radius:14px;font-size:14px;color:#f2a8b5;background:rgba(242,168,181,.08);transition:background .3s}
-.danger:hover{background:rgba(242,168,181,.15)}
-body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
-.tray{display:flex;gap:8px;padding:4px 6px 2px}
-.tray:empty{display:none}
-.thumb{position:relative;width:56px;height:56px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line);animation:msg .5s var(--out) both}
-.thumb img{width:100%;height:100%;object-fit:cover}
-.thumb button{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center;opacity:0;transition:opacity .25s}
-.thumb:hover button,.thumb button:focus-visible{opacity:1}
-.thumb button svg{width:10px;height:10px;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
-.thumb.out{transition:transform .35s var(--out),opacity .3s;transform:scale(.8);opacity:0}
-.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 0 0}
-.drop{position:fixed;inset:12px;z-index:5;display:grid;place-items:center;border-radius:24px;border:1px dashed rgba(255,255,255,.25);background:rgba(7,8,12,.55);backdrop-filter:blur(10px);font-size:15px;color:var(--soft);opacity:0;pointer-events:none;transition:opacity .35s var(--out)}
-.drop.on{opacity:1}
-
-/* liquid motion: soft spring, squish on press, stretch while moving */
-:root{--liquid:cubic-bezier(.2,.9,.3,1.08)}
-@supports (transition-timing-function:linear(0,1)){:root{--liquid:linear(0,.006,.025 2.8%,.101 6.1%,.539 18.9%,.721 25.3%,.849 31.5%,.937 38.1%,.968 41.8%,.991 45.7%,1.006 50.1%,1.015 55%,1.017 63.9%,1.001 85.9%,1)}}
-.pill,.ib,.idea,.swatch,.send,.plus,.inst,.danger{transition:transform .8s var(--liquid),background .3s,color .3s,border-color .3s,opacity .4s}
-.idea{animation-fill-mode:backwards}
-.idea:hover{transform:translateY(-3px)}
-.pill:active,.ib:active,.idea:active,.swatch:active,.inst:active,.danger:active,.plus:active,.send:not(:disabled):active{transform:scale(.92);transition-duration:.15s}
-.sw::after{transition:transform .7s var(--liquid),width .3s var(--out)}
-.sw:active::after{width:27px}
-.sw[aria-checked=true]:active::after{transform:translateX(11px)}
-.me{transform-origin:100% 100%;animation:rise .7s var(--spring) both}
-@keyframes rise{0%{opacity:0;transform:translateY(18px) scale(.9);filter:blur(6px)}35%{opacity:1}100%{opacity:1;transform:none;filter:none}}
-.thumb{animation:rise .6s var(--spring) both}
-
-/* name field, memory panel, memory chip */
-.tin,.madd input{height:34px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;outline:none;transition:border-color .3s,background .3s}
-.tin{width:130px}
-.tin:focus,.madd input:focus{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
-.msub{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--mute)}
-.motor{margin:12px 0 0;font-size:11.5px;color:var(--mute);text-align:center}
-.mems{list-style:none;margin:0;padding:0;max-height:min(260px,40vh);overflow:auto}
-.mems li{display:flex;align-items:flex-start;gap:8px;padding:8px 2px 8px 10px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5;color:var(--soft)}
-.mems li span{flex:1;padding-top:3px}
-.mems li button{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--mute);flex:none;transition:background .25s,color .25s}
-.mems li button:hover{background:rgba(255,255,255,.08);color:var(--ink)}
-.mems li button svg{width:12px;height:12px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.mems li.in{animation:rise .6s var(--spring) both}
-.mems li.out{animation:memout .32s var(--out) forwards}
-@keyframes memout{to{opacity:0;transform:translateX(16px) scale(.96)}}
-.mems:empty::before{content:"Todavía no recuerda nada de ti. Cuéntale cosas en el chat o añádelas aquí.";display:block;padding:12px 10px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
-.madd{display:flex;gap:8px;margin:10px 0 4px}
-.madd input{flex:1;min-width:0}
-.madd button{width:34px;height:34px;border-radius:12px;background:var(--acc);color:#07121f;display:grid;place-items:center;flex:none}
-.madd button svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.memchip{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 12px 6px 10px;border-radius:999px;font-size:12.5px;line-height:1.4;color:var(--soft);background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);cursor:pointer;text-align:left;animation:rise .7s var(--spring) both}
-.memchip svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.memchip.forgot{background:rgba(255,255,255,.05);border-color:var(--line)}
-
-/* brain: download bar, picker cards, boot card, brain switch */
-.bar{position:fixed;left:0;top:0;height:2px;width:var(--p,0%);z-index:40;background:var(--acc);opacity:0;transition:width .5s var(--out),opacity .5s}
-.bar.on{opacity:1}
-.brain{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 14px;text-align:left;padding:15px 4px;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--soft);line-height:1.45;animation:in .9s var(--out) both;transition:padding .5s var(--out)}
-.brain:hover{padding-left:8px}
-.brain b{color:var(--ink);font:600 17px/1.3 var(--head);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.brain em{font:500 12.5px/1 Inter,system-ui,sans-serif;font-style:normal;color:var(--hot)}
-.brain small{grid-column:2;grid-row:1/span 2;color:var(--mute);font-size:12.5px;text-align:right;white-space:nowrap}
-.brain b,.brain span{grid-column:1}
-.boot{padding:18px;border-radius:16px;display:grid;gap:10px;max-width:460px;animation:in .8s var(--out) both}
-.boot b{font-weight:500}
-.track{height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
-.track i{display:block;height:100%;width:0;border-radius:inherit;background:var(--acc);transition:width .5s var(--out)}
-.boot small{color:var(--mute);font-size:12.5px;min-height:1.2em}
-.seg{display:flex;gap:8px;margin-top:10px}
-.seg button{flex:1;height:40px;border-radius:12px;font-size:13px;color:var(--soft);background:rgba(255,255,255,.05);border:1px solid var(--line);transition:transform .8s var(--spring),background .3s,color .3s,border-color .3s}
-.seg button:active{transform:scale(.94)}
-.seg button[aria-pressed=true]{background:var(--acc);color:#07121f;border-color:transparent}
-.seg button:disabled{opacity:.4;cursor:default}
-/* brain manager in Ajustes: one row per brain, with its state and install / remove */
-.blist{list-style:none;margin:8px 0 0;padding:0}
-.blist li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
-.blist li:first-child{border-top:0}
-.bpick{flex:1;display:flex;align-items:center;gap:12px;padding:10px 2px;min-height:52px;text-align:left}
-.bpick i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mute);flex:none;position:relative;transition:border-color .3s}
-.bpick i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--acc);transform:scale(0);transition:transform .45s var(--spring)}
-.blist li.on .bpick i{border-color:var(--acc)}
-.blist li.on .bpick i::after{transform:none}
-.bpick b{display:block;font-weight:500;font-size:14px;color:var(--ink)}
-.bpick small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}
-.blist li.on .bpick small{color:var(--acc)}
-.bact{height:32px;padding:0 12px;border-radius:10px;font-size:12.5px;font-weight:500;flex:none;color:var(--soft);border:1px solid var(--line);transition:background .3s,color .3s,border-color .3s}
-.bact:hover{color:var(--ink);border-color:rgba(255,255,255,.2)}
-.bact.get{background:var(--acc);color:#07121f;border-color:transparent}
-.bact.sure{color:#ffb38a;border-color:color-mix(in srgb,var(--hot) 60%,transparent)}
-.bact:disabled{opacity:.5;cursor:default}
-#sheet:not(.lon) .lo{display:none}
-.thinking{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px}
-.thinking .think{padding:0}
-.msg ul,.msg ol{margin:0 0 10px;padding-left:22px}.msg li{margin:3px 0}
-.msg h3,.msg h4{font:600 17px/1.3 var(--head);color:var(--ink);margin:14px 0 6px}.msg h4{font-size:15.5px}
-.msg blockquote{margin:0 0 10px;padding-left:12px;border-left:2px solid var(--line);color:var(--soft)}
-.msg a{color:var(--acc)}
-.msg i{font-style:italic}
-.err small{display:block;margin-top:4px;color:var(--mute);font-size:12px}
-.waking .seg{pointer-events:none;opacity:.5}
-.ghost{width:100%;margin-top:8px;padding:10px;border-radius:14px;font-size:13.5px;color:var(--soft);background:rgba(255,255,255,.05);transition:background .3s}
-.ghost:hover{background:rgba(255,255,255,.09)}
-.waking .mark::after{animation:breathe 1.6s var(--io) infinite}
-#sheet{max-height:calc(100vh - 90px);overflow:auto}
-#sheet:not(.onc) .cl{display:none}
-.tin.key{width:170px}
-#sheet:not(.ong) .gm{display:none}
-.ckey ol{margin:0;padding-left:20px;color:var(--soft);font-size:13.5px;line-height:1.6}
-.row a,.ckey a{color:var(--acc)}
-.ckey{padding:18px;border-radius:16px;display:grid;gap:10px;max-width:480px;animation:in .8s var(--out) both}
-.ckey b{font-weight:600;font-size:15px}
-.ckey small{color:var(--mute);font-size:13px;line-height:1.5}
-.ckey form{display:flex;gap:8px;margin-top:4px}
-.ckey .tin{flex:1;min-width:0;width:auto}
-.ckey form button{height:34px;padding:0 16px;border-radius:12px;background:var(--acc);color:#07121f;font-size:14px;font-weight:500;transition:transform .8s var(--spring),opacity .3s}
-.ckey form button:active{transform:scale(.94)}
-.ckey form button:disabled{opacity:.55}
-.back{margin-top:16px;font-size:13.5px;color:var(--soft);transition:color .3s}
+/* the empty chat: a greeting, or the brain to choose, or the brain being installed */
+.hello{width:100%;max-width:800px;margin:auto;padding:0 24px;text-align:center;animation:up .5s var(--out) both}
+.hello h1{margin:0;font-size:28px;font-weight:500;line-height:1.25;letter-spacing:-.01em}
+.hello .sub{margin:10px auto 0;color:var(--soft);font-size:15px;max-width:50ch;line-height:1.55}
+.hello .err{margin:12px auto 0;max-width:52ch}
+.cards{display:grid;gap:8px;max-width:540px;margin:26px auto 0;text-align:left}
+.card3{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;padding:14px 16px;border:1px solid var(--line2);border-radius:16px;text-align:left;transition:background .2s;animation:up .5s var(--out) both}
+.card3:hover{background:var(--hover)}
+.card3 b{font-weight:600;font-size:15.5px}
+.card3 span{grid-column:1;font-size:14px;color:var(--soft);line-height:1.45}
+.card3 small{grid-column:2;grid-row:1/span 2;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.boot,.keycard{max-width:460px;margin:24px auto 0;padding:16px 18px;border:1px solid var(--line2);border-radius:16px;text-align:left;display:grid;gap:10px}
+.boot b{font-weight:500;font-size:15px}
+.track{height:6px;border-radius:99px;background:var(--press);overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:inherit;background:var(--ink);transition:width .5s var(--out)}
+.boot small,.keycard small{color:var(--mute);font-size:13px;line-height:1.5}
+.keycard b{font-weight:600}
+.keycard ol{margin:0;padding-left:20px;font-size:14px;color:var(--soft);line-height:1.6}
+.keycard form{display:flex;gap:8px}
+.keycard .inp{flex:1}
+.back{margin-top:18px;font-size:14px;color:var(--soft)}
 .back:hover{color:var(--ink)}
 
-@media(max-width:600px){.app{padding:10px 12px 12px}.me{max-width:88%}.ai{gap:10px;padding-right:0}}
-/* phones: the real visible height, room for the notch and the home bar, no zoom on focus */
-.app{height:100dvh}
-#sheet{max-height:calc(100dvh - 90px)}
-html{-webkit-tap-highlight-color:transparent}
-.mi[hidden]{display:none}
-@media(max-width:600px){
-  .app{padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-  .tin,.madd input{font-size:16px}
-  .hello h2{font-size:30px}
-  .hello p{margin-bottom:20px}
-  .pill{padding:0 12px 0 10px}
+/* the composer */
+.dock{flex:none;padding:0 16px max(10px,env(safe-area-inset-bottom))}
+.dock-in{max-width:768px;margin:0 auto;position:relative;display:flex;flex-direction:column}
+/* one row while the message is short; the text gets its own row once it is long or a tool like «Pensar» is on */
+.composer{display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"plus text text send";align-items:end;gap:4px 6px;padding:10px;border-radius:28px;background:var(--field);box-shadow:0 0 0 1px var(--line);position:relative}
+.composer.two{grid-template-areas:"text text text text" "plus chip . send"}
+.plus{grid-area:plus}.send{grid-area:send}.chip{grid-area:chip}
+:root[data-theme=light] .composer{box-shadow:0 0 0 1px var(--line2),0 4px 18px rgba(0,0,0,.05)}
+#inp{grid-area:text;background:none;border:0;outline:0;resize:none;font-size:16px;line-height:1.5;padding:6px 4px;max-height:208px;display:block;width:100%;color:var(--ink)}
+.composer.two #inp{padding:4px 8px}
+#inp::placeholder{color:var(--mute)}
+.circ{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .2s,opacity .2s,transform .2s var(--out)}
+.plus{color:var(--ink)}
+.plus:hover,.plus.open{background:var(--hover)}
+.plus svg{width:20px;height:20px;transition:transform .35s var(--out)}
+.plus.open svg{transform:rotate(45deg)}
+.send{background:var(--btn);color:var(--btnink)}
+.send svg{width:18px;height:18px;stroke-width:2.2}
+.send:disabled{opacity:.3;cursor:default}
+.send:not(:disabled):active{transform:scale(.92)}
+.chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 8px 0 10px;border-radius:999px;color:var(--blue);font-size:14px;font-weight:500;flex:none;transition:background .2s}
+.chip:hover{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.chip .cx{width:14px;height:14px;opacity:.8}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.chipx{height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--line2);font-size:14px;color:var(--soft);white-space:nowrap;transition:background .2s,color .2s}
+.chipx:hover{background:var(--hover);color:var(--ink)}
+.note{margin:8px 0 0;font-size:12px;color:var(--soft);text-align:center}
+.tobottom{position:absolute;left:50%;top:-50px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line2);color:var(--ink);opacity:0;transform:translate(-50%,6px);pointer-events:none;transition:opacity .2s,transform .3s var(--out);box-shadow:var(--shadow);z-index:2}
+.tobottom.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.main.empty #log{gap:0}
+@media (min-width:768px){
+  .main.empty{overflow-y:auto}
+  .main.empty #log{flex:none;margin-top:auto;overflow:visible;padding-bottom:30px}
+  .main.empty .dock{margin-bottom:auto;padding-bottom:14vh}
+  .main.empty .note{display:none}
 }
+
+/* menus: the brain picker and the + menu */
+.pop{position:absolute;z-index:30;padding:6px;border-radius:16px;background:var(--pop);border:1px solid var(--line);box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:scale(.96);transition:opacity .15s var(--out),transform .2s var(--out),visibility 0s .2s}
+.pop.show{opacity:1;visibility:visible;transform:none;transition:opacity .15s var(--out),transform .4s var(--spring),visibility 0s}
+#picker{top:calc(100% + 6px);left:0;width:min(350px,calc(100vw - 20px));transform-origin:20% 0}
+#pmenu{bottom:calc(100% + 10px);left:0;width:min(290px,calc(100vw - 32px));transform-origin:18px 100%}
+.ph{padding:8px 12px 4px;font-size:13px;color:var(--mute)}
+.opt,.mi{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:10px;text-align:left;font-size:14.5px;transition:background .15s}
+.opt:hover,.mi:hover{background:var(--hover)}
+.opt>span,.mi>span{flex:1}
+.opt b{display:block;font-weight:500}
+.opt small,.mi small{display:block;font-size:12.5px;color:var(--mute);line-height:1.4;margin-top:1px}
+.opt .ck,.mi .ck{opacity:0}
+.opt.on .ck,.mi[aria-checked=true] .ck{opacity:1}
+.pop hr{border:0;height:1px;background:var(--line);margin:6px 8px}
+
+/* dialogs: Ajustes, Entrenar, Memoria */
+.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .25s}
+:root[data-theme=light] .modal{background:rgba(0,0,0,.3)}
+.modal.show{opacity:1;visibility:visible;transition:opacity .2s}
+.card{width:min(600px,100%);max-height:min(86dvh,800px);display:flex;flex-direction:column;background:var(--modal);border-radius:18px;box-shadow:var(--shadow);border:1px solid var(--line);transform:translateY(10px) scale(.98);transition:transform .35s var(--out)}
+.modal.show .card{transform:none}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 22px;border-bottom:1px solid var(--line)}
+.mh h2{margin:0;font-size:18px;font-weight:600}
+.mb{overflow-y:auto;padding:4px 22px 22px;scrollbar-width:thin}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;border-top:1px solid var(--line)}
+.sec{margin:22px 0 2px;font-size:13px;font-weight:600;color:var(--mute)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.set>span:first-child{flex:1}
+.set small{display:block;color:var(--mute);font-size:12.5px;line-height:1.45;margin-top:2px}
+.lead{margin:14px 0 4px;color:var(--soft);font-size:14.5px;line-height:1.55}
+.fl{display:block;margin-top:20px;font-size:14.5px;font-weight:500}
+.fl small{display:block;font-weight:400;color:var(--mute);font-size:12.5px;margin-top:2px}
+.fl .inp{margin-top:8px;width:100%}
+.inp{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--ink);font-size:14.5px;outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--soft)}
+.inp::placeholder{color:var(--mute)}
+textarea.inp{height:auto;padding:10px 12px;resize:vertical;line-height:1.5;min-height:72px;display:block}
+.inp.key{width:220px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);font-size:14px;font-weight:500;white-space:nowrap;transition:background .2s,opacity .2s,color .2s}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--btn);color:var(--btnink);border-color:transparent}
+.btn.pri:hover{opacity:.86}
+.btn.red{color:var(--red)}
+.btn.sure{background:var(--red);color:#fff;border-color:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--press);flex:none}
+.seg button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;color:var(--soft);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--modal);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.seg button:disabled{opacity:.4;cursor:default}
+.sw{width:40px;height:24px;border-radius:99px;background:var(--line2);position:relative;flex:none;transition:background .25s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .3s var(--spring)}
+.sw[aria-checked=true]{background:var(--blue)}
+.sw[aria-checked=true]::after{transform:translateX(16px)}
+.ex{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ex .exa{grid-column:1/-1;min-height:60px}
+#exs:empty::before{content:"Todavía no hay ejemplos.";display:block;padding:12px 0 4px;font-size:14px;color:var(--mute)}
+#exAdd{margin-top:12px}
+.mems{list-style:none;margin:10px 0 0;padding:0}
+.mems li{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}
+.mems li span{flex:1;padding-top:5px}
+.mems li.in{animation:up .35s var(--out) both}
+.mems li.out{animation:gone .25s var(--out) forwards}
+@keyframes gone{to{opacity:0;transform:translateX(12px)}}
+.mems:empty::before{content:"Todavía no recuerda nada de ti. Cuéntale cosas en el chat o añádelas aquí.";display:block;padding:12px 0;font-size:14px;color:var(--mute)}
+.madd{display:flex;gap:8px;margin-top:14px}
+.madd .inp{flex:1}
+
+.toast{position:fixed;top:14px;left:50%;z-index:90;width:max-content;max-width:min(92vw,520px);padding:10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.45;box-shadow:var(--shadow);opacity:0;transform:translate(-50%,-10px);pointer-events:none;transition:opacity .25s,transform .35s var(--out)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.bar{position:fixed;left:0;top:0;height:2px;width:var(--p,0%);z-index:95;background:var(--blue);opacity:0;transition:width .5s var(--out),opacity .4s}
+.bar.on{opacity:1}
+
+@media (max-width:767px){
+  #side{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(300px,84vw);transform:translateX(-102%);margin-left:0!important;padding-top:max(8px,env(safe-area-inset-top));box-shadow:var(--shadow)}
+  body.side-open #side{transform:none}
+  .sscrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+  body.side-open .sscrim{opacity:1;pointer-events:auto}
+  .only-closed{display:grid}
+  header{padding:env(safe-area-inset-top) 6px 0;height:auto;min-height:56px}
+  .pick{font-size:17px;padding:0 8px}
+  .hbtn{width:36px;padding:0;justify-content:center;border:0}
+  .hbtn span{display:none}
+  .turn{padding:0 16px}
+  .bubble{max-width:85%}
+  .acts{opacity:1}
+  .hello{padding:0 18px}
+  .dock{padding:0 10px max(8px,env(safe-area-inset-bottom))}
+  .chips{order:-1;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin:0 -10px 10px;padding:0 10px}
+  .inp,#inp{font-size:16px}
+  .modal{padding:0;place-items:end stretch}
+  .card{width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+  .set{flex-wrap:wrap}
+  .inp.key{width:100%}
+}
+body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="stars" aria-hidden="true"></div>
-<div class="horizon" aria-hidden="true"></div>
 <div class="bar" id="bar"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<div class="app" id="app">
-  <div class="scrim" id="scrim"></div>
-  <header>
-    <h1><span class="mark" aria-hidden="true"></span><span class="ainame">Nova</span> <span class="state" id="state"></span></h1>
-    <button class="pill" id="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuevo chat</button>
-    <button class="ib" id="dots" title="Menú" aria-label="Menú" aria-expanded="false"><svg viewBox="0 0 24 24" class="dotsx"><path class="d1" d="M12 5L12 5"/><path class="d2" d="M12 12L12 12"/><path class="d3" d="M12 19L12 19"/></svg></button>
-    <div class="pop" id="dmenu" role="menu">
-      <button class="mi" role="menuitem" style="--i:0" id="dInst" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar app</button>
-      <button class="mi" role="menuitem" style="--i:0" id="dNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuevo chat</button>
-      <button class="mi" role="menuitem" style="--i:1" id="dCopy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h9"/></svg>Copiar conversación</button>
-      <button class="mi" role="menuitem" style="--i:2" id="dMem"><svg viewBox="0 0 24 24"><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3 3 0 0 0 7 17.5a2.5 2.5 0 0 0 5 .5V5.5a2 2 0 0 0-3-1z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3 3 0 0 1-3 4.8 2.5 2.5 0 0 1-5 .5"/></svg>Memoria</button>
-      <button class="mi" role="menuitem" style="--i:3" id="dSet"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
-      <hr>
-      <button class="mi red" role="menuitem" style="--i:4" id="dWipe"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Borrar historial</button>
+<div class="shell">
+  <div class="sscrim" id="sscrim"></div>
+  <aside id="side" aria-label="Barra lateral">
+    <div class="stop">
+      <button class="ib logo" id="sLogo" title="Nuevo chat" aria-label="Nuevo chat"><svg viewBox="0 0 24 24"><path d="M7.5 18V6l9 12V6"/></svg></button>
+      <button class="ib" id="sToggle" title="Cerrar barra lateral" aria-label="Cerrar barra lateral"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>
     </div>
-    <div class="pop sheet" id="sheet" role="dialog" aria-label="Ajustes">
-      <h3 style="--i:0">Ajustes</h3>
-      <div class="row" style="--i:1"><span>Nombre de la IA<small>Cómo quieres que se llame</small></span><input class="tin" id="nameIn" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Nombre de la IA"></div>
-      <div class="row" style="--i:2"><span>Sonido<small>Tonos suaves al enviar y al terminar</small></span><button class="sw" id="snd" role="switch" aria-checked="true" aria-label="Sonido"></button></div>
-      <div class="row" style="--i:3"><span>Animaciones<small>Movimiento del fondo y transiciones</small></span><button class="sw" id="anim" role="switch" aria-checked="true" aria-label="Animaciones"></button></div>
-      <div class="row" style="--i:4"><span>Color</span><div class="sws" id="sws"></div></div>
-      <div class="row col" style="--i:5"><span>Cerebro<small id="motor">Todavía no hay cerebro cargado.</small></span><ul class="blist" id="brainSeg"></ul></div>
-      <div class="row col lo" style="--i:6"><span>Motor<small>La gráfica es mucho más rápida. El procesador funciona en cualquier móvil o PC, pero va más lento.</small></span><div class="seg" id="mSeg"></div></div>
-      <div class="row" style="--i:6"><span>Pensar antes de responder<small>Más lista en cuentas, lógica y código, pero tarda más. Con el procesador no se usa: iría muy lenta.</small></span><button class="sw" id="think" role="switch" aria-checked="false" aria-label="Pensar antes de responder"></button></div>
-      <div class="row cl" style="--i:6"><span>Clave de Claude<small>Se guarda solo en este dispositivo. <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">Crear una clave</a></small></span><input class="tin key" id="ckey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Clave de API de Claude"></div>
-      <div class="row col cl" style="--i:7"><span>Modelo de Claude<small>Opus es el más listo; Haiku, el más barato.</small></span><div class="seg" id="cSeg"></div></div>
-      <div class="row gm" style="--i:6"><span>Clave de Gemini<small>Gratis. Se guarda solo en este dispositivo. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Crear una clave</a></small></span><input class="tin key" id="gkey" type="password" placeholder="Pega tu clave" autocomplete="off" spellcheck="false" aria-label="Clave de API de Gemini"></div>
-      <div class="row col gm" style="--i:7"><span>Modelo de Gemini<small>Flash-Lite da más mensajes gratis al día; Flash es más listo, pero da pocos.</small></span><div class="seg" id="gSeg"></div></div>
-      <button class="danger" style="--i:8" id="wipe">Borrar todo el historial</button>
+    <button class="nav" id="nNew"><svg viewBox="0 0 24 24"><path d="M12 4.5H7.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3V12"/><path d="M17.6 3.9a2 2 0 0 1 2.8 2.8L13 14.1l-3.6.9.9-3.6z"/></svg>Nuevo chat</button>
+    <button class="nav" id="nTrain"><svg viewBox="0 0 24 24"><path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.6V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.4M21.5 9.5V15"/></svg>Entrenar</button>
+    <button class="nav" id="nMem"><svg viewBox="0 0 24 24"><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3 3 0 0 0 7 17.5a2.5 2.5 0 0 0 5 .5V5.5a2 2 0 0 0-3-1z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3 3 0 0 1-3 4.8 2.5 2.5 0 0 1-5 .5"/></svg>Memoria</button>
+    <div class="hist"><h4>Chats</h4><div id="chats"></div></div>
+    <div class="sbot">
+      <button class="nav" id="nInst" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar app</button>
+      <button class="nav" id="nSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
     </div>
-    <div class="pop sheet" id="memp" role="dialog" aria-label="Memoria">
-      <h3 style="--i:0">Memoria de <span class="ainame"></span></h3>
-      <p class="msub" style="--i:1" id="msub">Lo que recuerda de ti entre conversaciones. Se guarda solo en este dispositivo.</p>
-      <ul class="mems" id="mems" style="--i:2"></ul>
-      <form class="madd" id="madd" style="--i:3"><input id="mnew" maxlength="200" autocomplete="off" placeholder="Añade algo para que lo recuerde" aria-label="Nuevo recuerdo"><button aria-label="Añadir recuerdo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>
-      <button class="danger" style="--i:4" id="mwipe">Borrar toda la memoria</button>
-    </div>
-  </header>
+  </aside>
 
-  <main id="log" aria-live="polite"></main>
-
-  <div class="dock">
-    <form class="composer glass" id="form">
-      <div class="pop" id="menu" role="menu">
-        <button type="button" class="mi" role="menuitem" style="--i:1" id="mIdea"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Sorpréndeme</button>
-        <button type="button" class="mi red" role="menuitem" style="--i:0" id="mClear"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Borrar conversación</button>
+  <div class="main empty" id="main">
+    <header>
+      <button class="ib only-closed" id="hSide" title="Abrir barra lateral" aria-label="Abrir barra lateral"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h11"/></svg></button>
+      <div class="pwrap">
+        <button class="pick" id="pickBtn" aria-haspopup="menu" aria-expanded="false"><span id="pickName">Nova</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <span class="state" id="state"></span>
+        <div class="pop" id="picker" role="menu" aria-label="Cerebro"></div>
       </div>
-      <button type="button" class="plus" id="plus" aria-label="Más opciones" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-      <div>
-        <div class="tray" id="tray"></div>
-        <textarea id="inp" rows="1" placeholder="Escribe un mensaje" aria-label="Mensaje"></textarea>
+      <div class="sp"></div>
+      <button class="hbtn" id="share" title="Compartir" hidden><svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13"/></svg><span>Compartir</span></button>
+      <button class="ib only-closed" id="hNew" title="Nuevo chat" aria-label="Nuevo chat"><svg viewBox="0 0 24 24"><path d="M12 4.5H7.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3V12"/><path d="M17.6 3.9a2 2 0 0 1 2.8 2.8L13 14.1l-3.6.9.9-3.6z"/></svg></button>
+    </header>
+
+    <main id="log" aria-live="polite"></main>
+
+    <div class="dock">
+      <div class="dock-in">
+        <button class="tobottom" id="toBottom" aria-label="Ir al final"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        <form class="composer" id="form">
+          <div class="pop" id="pmenu" role="menu">
+            <button type="button" class="mi" id="mThink" role="menuitemcheckbox" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.8 10.6c.6.6.8 1.3.8 2.4h6c0-1.1.2-1.8.8-2.4A6 6 0 0 0 12 3z"/></svg><span>Pensar más<small>Más lista en cuentas, lógica y código, pero tarda más</small></span><svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+            <button type="button" class="mi" id="mIdea"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01" stroke-width="2.6"/></svg><span>Sorpréndeme</span></button>
+          </div>
+          <button type="button" class="circ plus" id="plus" aria-label="Más opciones" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" class="chip" id="thinkChip" title="Quitar «Pensar más»" hidden><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.8 10.6c.6.6.8 1.3.8 2.4h6c0-1.1.2-1.8.8-2.4A6 6 0 0 0 12 3z"/></svg>Pensar<svg class="cx" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <textarea id="inp" rows="1" placeholder="Pregunta lo que quieras" aria-label="Mensaje"></textarea>
+          <button type="submit" class="circ send" id="send" aria-label="Enviar" disabled></button>
+        </form>
+        <div class="chips" id="chips" hidden></div>
+        <p class="note" id="note"></p>
       </div>
-      <button type="submit" class="send" id="send" aria-label="Enviar" disabled></button>
-    </form>
-    <p class="note" id="note"><span class="ainame"></span> puede equivocarse.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="m-set" role="dialog" aria-modal="true" aria-label="Ajustes">
+  <div class="card">
+    <div class="mh"><h2>Ajustes</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mb">
+      <h3 class="sec">General</h3>
+      <div class="set"><span>Tema</span><div class="seg" id="tSeg"></div></div>
+      <div class="set"><span>Sonidos<small>Tonos suaves al enviar y al terminar</small></span><button class="sw" id="snd" role="switch" aria-checked="true" aria-label="Sonidos"></button></div>
+      <div class="set"><span>Animaciones</span><button class="sw" id="anim" role="switch" aria-checked="true" aria-label="Animaciones"></button></div>
+      <h3 class="sec">Aurora AI</h3>
+      <div class="set"><span>Estado<small id="aStat"></small></span><span id="aAct"></span></div>
+      <div class="set"><span>Motor<small>La gráfica va mucho más rápida. El procesador funciona en cualquier móvil o PC, pero más lento.</small></span><div class="seg" id="mSeg"></div></div>
+      <h3 class="sec">Gemini</h3>
+      <div class="set"><span>Clave gratis<small>Se guarda solo en este dispositivo. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Crear una clave</a></small></span><input class="inp key" id="gkey" type="password" placeholder="Pega tu clave" autocomplete="off" spellcheck="false" aria-label="Clave de API de Gemini"></div>
+      <div class="set"><span>Modelo<small>Flash-Lite da más mensajes gratis al día; Flash es más listo, pero da pocos.</small></span><div class="seg" id="gSeg"></div></div>
+      <h3 class="sec">Claude</h3>
+      <div class="set"><span>Clave de API<small>De pago según lo que uses. Se guarda solo en este dispositivo. <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">Crear una clave</a></small></span><input class="inp key" id="ckey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Clave de API de Claude"></div>
+      <div class="set"><span>Modelo<small>Opus es el más listo; Haiku, el más barato.</small></span><div class="seg" id="cSeg"></div></div>
+      <h3 class="sec">Datos</h3>
+      <div class="set"><span>Borrar todos los chats<small>No se puede deshacer.</small></span><button class="btn red" id="wipeAll">Borrar</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="m-train" role="dialog" aria-modal="true" aria-label="Entrenar">
+  <div class="card">
+    <div class="mh"><h2>Entrenar</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mb">
+      <p class="lead">Enséñale cómo tiene que ser y lo que tiene que saber. Lo aprende Aurora AI, y también lo usan Gemini y Claude.</p>
+      <div class="set"><span>Usar lo que le enseñas</span><button class="sw" id="tOn" role="switch" aria-checked="true" aria-label="Usar el entrenamiento"></button></div>
+      <label class="fl">¿Cómo se llama?<input class="inp" id="tName" maxlength="24" autocomplete="off" spellcheck="false"></label>
+      <label class="fl">¿Cómo tiene que ser?<small>Su personalidad, cómo te habla y qué tiene que evitar.</small><textarea class="inp" id="tWho" rows="3" maxlength="1500" placeholder="Ej.: Habla como un colega, con humor y sin rollos. Respuestas cortas, salvo que le pida más."></textarea></label>
+      <label class="fl">¿Qué tiene que saber?<small>Cosas de ti, de tus proyectos o de un tema.</small><textarea class="inp" id="tKnow" rows="4" maxlength="3000" placeholder="Ej.: Me gustan los videojuegos y el fútbol. Estoy aprendiendo inglés. Mi mejor amigo se llama Leo."></textarea></label>
+      <div class="fl">Ejemplos<small>Escribe un mensaje y cómo quieres que te responda. Así copia tu estilo.</small></div>
+      <div id="exs"></div>
+      <button type="button" class="btn" id="exAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Añadir ejemplo</button>
+    </div>
+    <div class="mf"><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn pri" id="tSave">Guardar</button></div>
+  </div>
+</div>
+
+<div class="modal" id="m-mem" role="dialog" aria-modal="true" aria-label="Memoria">
+  <div class="card">
+    <div class="mh"><h2>Memoria</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mb">
+      <p class="lead">Lo que <span class="ainame"></span> recuerda de ti entre chats. Se guarda solo en este dispositivo.</p>
+      <ul class="mems" id="mems"></ul>
+      <form class="madd" id="madd"><input class="inp" id="mnew" maxlength="200" autocomplete="off" placeholder="Añade algo para que lo recuerde" aria-label="Nuevo recuerdo"><button class="btn pri">Añadir</button></form>
+    </div>
+    <div class="mf"><button type="button" class="btn red" id="mwipe">Borrar toda la memoria</button></div>
   </div>
 </div>
 
 <script>
 {
 const $ = id => document.getElementById(id);
-const log = $('log'), inp = $('inp'), send = $('send'), plus = $('plus'), menu = $('menu'), tray = $('tray'), app = $('app');
+const body = document.body, main = $('main'), log = $('log'), inp = $('inp'), send = $('send'), plus = $('plus'), bar = $('bar');
 const KEY = 'nova-local-v1';
-const ICON_SEND = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-const ICON_STOP = '<svg class="ico" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></svg>';
-const MARK = '<span class="mark" aria-hidden="true"></span>';
-let msgs = [], pending = [], busy = false, ctrl = null, soundOn = true;
-
-try { msgs = JSON.parse(localStorage.getItem(KEY) || '[]'); soundOn = localStorage.getItem(KEY + '-snd') !== '0'; } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(msgs.map(m => ({ role: m.role, text: m.text })))); } catch (e) {} };
+const store = (k, v) => { try { localStorage.setItem(KEY + '-' + k, v); } catch (e) {} };
+const load = k => { try { return localStorage.getItem(KEY + '-' + k); } catch (e) { return null; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  send: I('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="7.5" width="9" height="9" rx="1.5" fill="currentColor" stroke="none"/></svg>',
+  check: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  copy: I('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/>'),
+  regen: I('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>'),
+  trash: I('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5"/>'),
+  x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
+  brain: I('<path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3 3 0 0 0 7 17.5a2.5 2.5 0 0 0 5 .5V5.5a2 2 0 0 0-3-1z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3 3 0 0 1-3 4.8 2.5 2.5 0 0 1-5 .5"/>'),
+};
+const PHONE = !!(navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const DEV = PHONE ? 'tu móvil' : 'tu PC', THIS = PHONE ? 'este móvil' : 'este PC';
+let busy = false, ctrl = null;
 
 /* sound: soft, short, low */
-let ac = null;
+let soundOn = load('snd') !== '0', ac = null;
 const tone = (notes, { type = 'sine', step = .06, gain = .05, rel = .35 } = {}) => {
   if (!soundOn) return;
   try {
@@ -395,56 +418,60 @@ const tone = (notes, { type = 'sine', step = .06, gain = .05, rel = .35 } = {}) 
   } catch (e) {}
 };
 const S = {
-  open: () => tone([880], { gain: .035, rel: .12 }),
-  close: () => tone([660], { gain: .03, rel: .1 }),
-  send: () => tone([587, 880], { step: .05, gain: .045, rel: .22 }),
-  done: () => tone([659, 988], { step: .09, gain: .04, rel: .6 }),
-  attach: () => tone([784], { gain: .04, rel: .18 }),
-  err: () => tone([392, 330], { type: 'triangle', step: .1, gain: .04, rel: .4 }),
-  mem: () => tone([784, 1175], { step: .08, gain: .032, rel: .5 }),
+  open: () => tone([880], { gain: .03, rel: .12 }),
+  close: () => tone([660], { gain: .025, rel: .1 }),
+  send: () => tone([587, 880], { step: .05, gain: .04, rel: .22 }),
+  done: () => tone([659, 988], { step: .09, gain: .035, rel: .6 }),
+  attach: () => tone([784], { gain: .035, rel: .18 }),
+  err: () => tone([392, 330], { type: 'triangle', step: .1, gain: .035, rel: .4 }),
+  mem: () => tone([784, 1175], { step: .08, gain: .03, rel: .5 }),
 };
-/* settings */
-const store = (k, v) => { try { localStorage.setItem(KEY + '-' + k, v); } catch (e) {} };
-const load = k => { try { return localStorage.getItem(KEY + '-' + k); } catch (e) { return null; } };
-const sndBtn = $('snd'), animBtn = $('anim'), sheet = $('sheet'), dots = $('dots'), dmenu = $('dmenu'), scrim = $('scrim');
-sndBtn.setAttribute('aria-checked', soundOn);
-sndBtn.onclick = () => { soundOn = !soundOn; sndBtn.setAttribute('aria-checked', soundOn); store('snd', soundOn ? '1' : '0'); if (soundOn) S.open(); };
+const seg = (list, cur, off) => list.map(([v, n, tip]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}"${tip ? ` title="${esc(tip)}"` : ''}${off && off(v) ? ' disabled' : ''}>${n}</button>`).join('');
+// a button that asks «¿Seguro?» before it acts
+const twice = (b, fn) => {
+  if (!b.classList.contains('sure')) {
+    b.dataset.old = b.textContent; b.classList.add('sure'); b.textContent = '¿Seguro?';
+    setTimeout(() => { if (b.isConnected && b.classList.contains('sure')) { b.classList.remove('sure'); b.textContent = b.dataset.old; } }, 4000);
+    return;
+  }
+  b.classList.remove('sure'); b.textContent = b.dataset.old; fn();
+};
+
+/* settings: theme, sound, animations */
+const sndBtn = $('snd'), animBtn = $('anim');
+sndBtn.onclick = () => { soundOn = !soundOn; sndBtn.setAttribute('aria-checked', soundOn); store('snd', soundOn ? '1' : '0'); S.open(); };
 let animOn = load('anim') !== '0';
-const applyAnim = () => { document.body.classList.toggle('calm', !animOn); animBtn.setAttribute('aria-checked', animOn); };
+const applyAnim = () => { body.classList.toggle('calm', !animOn); animBtn.setAttribute('aria-checked', animOn); };
 animBtn.onclick = () => { animOn = !animOn; store('anim', animOn ? '1' : '0'); applyAnim(); S.open(); };
-applyAnim();
-// one accent colour: the star, the horizon's rim, buttons and switches
-const PALETTES = [['Cielo', '#4fb3e8'], ['Naranja', '#ff8a3d'], ['Menta', '#3ccf9e']];
-let pal = Math.min(+(load('pal') || 0), PALETTES.length - 1) || 0;
-const applyPal = () => {
-  document.documentElement.style.setProperty('--acc', PALETTES[pal][1]);
-  $('sws').querySelectorAll('.swatch').forEach((b, i) => b.setAttribute('aria-pressed', i === pal));
+let theme = ['dark', 'light'].includes(load('theme')) ? load('theme') : 'system';
+const lightMQ = matchMedia('(prefers-color-scheme: light)');
+const applyTheme = () => {
+  const t = theme === 'system' ? (lightMQ.matches ? 'light' : 'dark') : theme;
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ffffff' : '#212121';
+  $('tSeg').innerHTML = seg([['system', 'Sistema'], ['dark', 'Oscuro'], ['light', 'Claro']], theme);
 };
-$('sws').innerHTML = PALETTES.map(p => `<button class="swatch" style="--c:${p[1]}" title="${p[0]}" aria-label="${p[0]}"></button>`).join('');
-$('sws').querySelectorAll('.swatch').forEach((b, i) => b.onclick = () => { pal = i; store('pal', i); applyPal(); S.attach(); });
-applyPal();
+if (lightMQ.addEventListener) lightMQ.addEventListener('change', () => { if (theme === 'system') applyTheme(); });
+$('tSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; theme = b.dataset.v; store('theme', theme); applyTheme(); S.attach(); };
 
-/* the AI's own name */
+/* its name (set in Entrenar) */
 let aiName = (load('name') || 'Nova').trim().slice(0, 24) || 'Nova';
-const nameIn = $('nameIn');
-const applyName = () => { document.querySelectorAll('.ainame').forEach(e => { e.textContent = aiName; }); nameIn.value = aiName; };
-nameIn.addEventListener('change', () => { aiName = nameIn.value.trim().slice(0, 24) || 'Nova'; store('name', aiName); applyName(); S.attach(); });
-nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
-applyName();
+const applyName = () => {
+  document.querySelectorAll('.ainame').forEach(e => { e.textContent = aiName; });
+  $('note').textContent = `${aiName} puede cometer errores. Comprueba la información importante.`;
+};
 
-/* its own memory, kept on this PC only */
+/* its own memory, kept on this device only */
 const MAX_MEM = 80;
-const memsEl = $('mems'), memp = $('memp');
-let mem = [], memCol = null, memDrawn = false;
+const memsEl = $('mems');
+let mem = [], memDrawn = false;
 try { mem = JSON.parse(load('mem') || '[]').filter(m => m && m.id && m.text); } catch (e) {}
-const keepLocal = () => store('mem', JSON.stringify(mem));
-const memFail = e => { if (e && e.code === 'quota_exceeded') toast('La memoria está llena: borra algunos recuerdos.'); };
+const keepMem = () => store('mem', JSON.stringify(mem));
 const memRow = (m, fresh) => {
   const li = document.createElement('li'); li.dataset.id = m.id; if (fresh) li.className = 'in';
   const s = document.createElement('span'); s.textContent = m.text;
-  const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Olvidar esto');
-  b.innerHTML = '<svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
-  b.onclick = () => forget(m.id);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.title = 'Olvidar esto'; b.setAttribute('aria-label', 'Olvidar esto');
+  b.innerHTML = ICON.x; b.onclick = () => forget(m.id);
   li.append(s, b); return li;
 };
 const renderMem = () => {
@@ -456,10 +483,9 @@ const renderMem = () => {
 };
 const forget = (id, quiet) => {
   if (!mem.some(x => x.id === id)) return;
-  mem = mem.filter(x => x.id !== id); keepLocal();
+  mem = mem.filter(x => x.id !== id); keepMem();
   const li = memsEl.querySelector(`li[data-id="${CSS.escape(id)}"]`);
-  if (li) { li.classList.add('out'); setTimeout(() => li.remove(), 320); }
-  if (memCol) memCol.doc(id).delete().catch(memFail);
+  if (li) { li.classList.add('out'); setTimeout(() => li.remove(), 260); }
   if (!quiet) S.close();
 };
 const remember = text => {
@@ -468,8 +494,7 @@ const remember = text => {
   const m = { id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, at: Date.now() };
   mem.push(m);
   while (mem.length > MAX_MEM) forget(mem[0].id, true);
-  keepLocal(); renderMem();
-  if (memCol) memCol.doc(m.id).set({ text: m.text, at: m.at }).catch(memFail);
+  keepMem(); renderMem();
   return m;
 };
 const forgetText = v => {
@@ -478,87 +503,194 @@ const forgetText = v => {
   if (!m) return null;
   forget(m.id, true); return m.text;
 };
-renderMem();
-$('madd').onsubmit = e => { e.preventDefault(); const inpM = $('mnew'); if (remember(inpM.value)) { inpM.value = ''; S.mem(); } };
-$('mwipe').onclick = () => { [...mem].forEach(m => forget(m.id, true)); S.close(); };
+$('madd').onsubmit = e => { e.preventDefault(); const f = $('mnew'); if (remember(f.value)) { f.value = ''; S.mem(); } };
+$('mwipe').onclick = e => twice(e.currentTarget, () => { [...mem].forEach(m => forget(m.id, true)); S.close(); toast('Memoria borrada.'); });
 
-/* popovers: one open at a time, each grows from its own button over a dimmed, blurred page */
-const header = document.querySelector('header'), dock = document.querySelector('.dock');
-const POPS = { menu: [menu, plus, dock], dmenu: [dmenu, dots, header], sheet: [sheet, dots, header], memp: [memp, dots, header] };
+/* the chats: kept on this device, newest first */
+const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const titleOf = list => { const f = list.find(m => m.role === 'user'); return f ? f.text.replace(/\s+/g, ' ').trim().slice(0, 60) : 'Chat nuevo'; };
+let chats = [];
+try { chats = JSON.parse(load('chats') || '[]').filter(c => c && c.id && Array.isArray(c.msgs)); } catch (e) {}
+// the single conversation earlier versions kept becomes the first chat
+try {
+  const old = JSON.parse(localStorage.getItem(KEY) || '[]');
+  if (old.length) { chats.unshift({ id: newId(), title: titleOf(old), at: Date.now(), msgs: old.map(m => ({ role: m.role, text: m.text || '' })) }); store('cur', chats[0].id); }
+  localStorage.removeItem(KEY);
+} catch (e) {}
+let cur = chats.find(c => c.id === load('cur')) || null;
+let msgs = cur ? cur.msgs : [];
+const persist = () => {
+  chats.sort((a, b) => b.at - a.at);
+  if (chats.length > 100) chats.length = 100;
+  for (;;) {
+    try { localStorage.setItem(KEY + '-chats', JSON.stringify(chats)); return; }
+    catch (e) { if (chats.length <= 1) return; chats.pop(); }   // full: the oldest chats go first
+  }
+};
+const save = () => {
+  if (!msgs.length) {
+    if (cur) { chats = chats.filter(c => c !== cur); cur = null; store('cur', ''); persist(); drawChats(); }
+    return;
+  }
+  if (!cur) { cur = { id: newId(), title: titleOf(msgs), at: Date.now(), msgs }; chats.unshift(cur); store('cur', cur.id); }
+  cur.msgs = msgs; cur.at = Date.now(); if (cur.title === 'Chat nuevo') cur.title = titleOf(msgs);
+  persist(); drawChats();
+};
+const drawChats = () => {
+  $('chats').innerHTML = chats.length
+    ? chats.map(c => `<div class="chat${cur && c.id === cur.id ? ' on' : ''}" data-id="${c.id}" role="button" tabindex="0"><span>${esc(c.title)}</span><button type="button" class="del" data-del="${c.id}" title="Borrar chat" aria-label="Borrar chat">${ICON.trash}</button></div>`).join('')
+    : '<p class="none">Aquí aparecerán tus chats.</p>';
+};
+$('chats').onclick = e => {
+  const d = e.target.closest('[data-del]');
+  if (d) {
+    e.stopPropagation();
+    if (!d.classList.contains('sure')) { d.classList.add('sure'); d.title = 'Pulsa otra vez para borrarlo'; setTimeout(() => { if (d.isConnected) d.classList.remove('sure'); }, 3000); return; }
+    return deleteChat(d.dataset.del);
+  }
+  const c = e.target.closest('.chat'); if (c) openChat(c.dataset.id);
+};
+$('chats').onkeydown = e => { const c = e.target.closest('.chat'); if (c && e.key === 'Enter' && e.target === c) openChat(c.dataset.id); };
+const stopAnswer = () => { if (ctrl) ctrl.abort(); };
+const openChat = id => {
+  const c = chats.find(x => x.id === id); closeSide();
+  if (!c || c === cur) return;
+  stopAnswer(); cur = c; msgs = c.msgs; store('cur', c.id); renderAll(); drawChats(); S.attach();
+};
+const newChat = () => {
+  stopAnswer(); closeSide(); closePop(true);
+  const was = msgs.length;
+  cur = null; msgs = []; store('cur', '');
+  if (was) { log.style.transition = 'opacity .12s'; log.style.opacity = 0; setTimeout(() => { renderAll(); log.style.opacity = ''; }, 120); }
+  else renderAll();
+  drawChats(); if (was) S.close();
+  if (!PHONE) inp.focus();
+};
+const deleteChat = id => {
+  const was = cur && cur.id === id;
+  chats = chats.filter(c => c.id !== id); persist();
+  if (was) newChat(); else drawChats();
+  toast('Chat borrado.'); S.close();
+};
+
+/* sidebar, menus and dialogs */
+const MOB = matchMedia('(max-width: 767px)');
+let sideOff = load('noside') === '1';
+const applySide = () => body.classList.toggle('noside', sideOff);
+const closeSide = () => body.classList.remove('side-open');
+const toggleSide = () => {
+  if (MOB.matches) body.classList.toggle('side-open');
+  else { sideOff = !sideOff; store('noside', sideOff ? '1' : '0'); applySide(); }
+};
+$('sToggle').onclick = toggleSide; $('hSide').onclick = toggleSide; $('sscrim').onclick = closeSide;
+$('sLogo').onclick = $('nNew').onclick = $('hNew').onclick = () => newChat();
+$('nTrain').onclick = () => openModal('train');
+$('nMem').onclick = () => openModal('mem');
+$('nSet').onclick = () => openModal('set');
+
+const POPS = { picker: [$('picker'), $('pickBtn')], plus: [$('pmenu'), plus] };
 let openPop = null;
-const closePop = (quiet = false) => {
+const closePop = quiet => {
   if (!openPop) return;
-  const [el, btn, host] = POPS[openPop];
-  el.classList.remove('show'); btn.setAttribute('aria-expanded', 'false');
-  plus.classList.remove('open'); scrim.classList.remove('on');
-  openPop = null;
-  setTimeout(() => { if (!openPop || POPS[openPop][2] !== host) host.classList.remove('lift'); }, 340);
-  if (!quiet) S.close();
+  const [el, btn] = POPS[openPop];
+  el.classList.remove('show'); btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('open');
+  openPop = null; if (!quiet) S.close();
 };
 const openPopup = name => {
   if (openPop === name) return closePop();
-  const wasOpen = !!openPop;
   closePop(true);
-  const [el, btn, host] = POPS[name];
-  host.classList.add('lift'); scrim.classList.add('on');
-  el.classList.add('show'); btn.setAttribute('aria-expanded', 'true');
-  if (name === 'menu') plus.classList.add('open');
-  if (name === 'sheet') checkStored();
-  openPop = name;
-  if (!wasOpen) S.open();
+  const [el, btn] = POPS[name];
+  if (name === 'picker') { drawBrains(); if (!(brainKey === 'aurora' && waking)) checkStored(); }
+  el.classList.add('show'); btn.setAttribute('aria-expanded', 'true'); btn.classList.add('open');
+  openPop = name; S.open();
 };
-scrim.onclick = () => closePop();
-dots.onclick = () => openPopup(openPop === 'sheet' || openPop === 'memp' ? openPop : 'dmenu');
-$('dNew').onclick = () => { closePop(); clearChat(); };
-$('dSet').onclick = () => { closePop(true); setTimeout(() => openPopup('sheet'), 140); };
-$('dMem').onclick = () => { closePop(true); setTimeout(() => openPopup('memp'), 140); };
-$('dWipe').onclick = () => { closePop(); clearChat(); };
-$('dCopy').onclick = () => {
-  closePop();
-  const text = msgs.map(m => (m.role === 'user' ? 'Tú: ' : aiName + ': ') + m.text).join('\n\n');
-  if (!text) return toast('Todavía no hay nada que copiar.');
-  navigator.clipboard.writeText(text).then(() => toast('Conversación copiada.'), () => toast('No se pudo copiar.'));
+$('pickBtn').onclick = () => openPopup('picker');
+plus.onclick = () => openPopup('plus');
+document.addEventListener('pointerdown', e => {
+  if (!openPop) return;
+  const [el, btn] = POPS[openPop];
+  if (!el.contains(e.target) && !btn.contains(e.target)) closePop(true);
+});
+let openM = null;
+const openModal = id => {
+  closePop(true); closeSide();
+  if (openM) $('m-' + openM).classList.remove('show');
+  openM = id; $('m-' + id).classList.add('show');
+  if (id === 'set') { drawBrains(); checkStored(); }
+  if (id === 'train') fillTrain();
+  if (id === 'mem') renderMem();
+  S.open();
 };
-$('wipe').onclick = () => { closePop(); clearChat(); };
+const closeModal = () => { if (!openM) return; $('m-' + openM).classList.remove('show'); openM = null; S.close(); };
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModal(); }));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (openM) closeModal(); else if (openPop) closePop(); else closeSide(); }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newChat(); }
+});
 
-/* Nova's brain, of three kinds:
-   - its own: an open model (Qwen) downloaded once and then run on this device, offline. Two motors can run it:
-     the graphics card through WebGPU (WebLLM, fast), or the processor through WebAssembly (wllama: slower, but it
-     works on any phone or PC, including the many phones whose graphics card lacks what WebLLM needs).
+/* Entrenar: what the user teaches it, used in every answer */
+let T = { on: true, who: '', know: '', ex: [] };
+try { T = { ...T, ...JSON.parse(load('train') || '{}') }; if (!Array.isArray(T.ex)) T.ex = []; } catch (e) {}
+const exRow = e => `<div class="ex"><input class="inp exq" maxlength="300" placeholder="Si te digo…" value="${esc(e.q)}" aria-label="Mensaje de ejemplo"><button type="button" class="act exdel" title="Quitar ejemplo" aria-label="Quitar ejemplo">${ICON.x}</button><textarea class="inp exa" rows="2" maxlength="600" placeholder="…me respondes así" aria-label="Respuesta de ejemplo">${esc(e.a)}</textarea></div>`;
+const fillTrain = () => {
+  $('tName').value = aiName; $('tWho').value = T.who; $('tKnow').value = T.know;
+  $('tOn').setAttribute('aria-checked', T.on);
+  $('exs').innerHTML = T.ex.map(exRow).join('');
+};
+$('tOn').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); S.open(); };
+$('exAdd').onclick = () => {
+  if ($('exs').children.length >= 8) return toast('Como mucho 8 ejemplos.');
+  $('exs').insertAdjacentHTML('beforeend', exRow({ q: '', a: '' }));
+  $('exs').lastElementChild.querySelector('input').focus();
+};
+$('exs').onclick = e => { const d = e.target.closest('.exdel'); if (d) d.closest('.ex').remove(); };
+$('tSave').onclick = () => {
+  aiName = $('tName').value.trim().slice(0, 24) || 'Nova'; store('name', aiName); applyName();
+  T = {
+    on: $('tOn').getAttribute('aria-checked') === 'true',
+    who: $('tWho').value.trim().slice(0, 1500),
+    know: $('tKnow').value.trim().slice(0, 3000),
+    ex: [...$('exs').querySelectorAll('.ex')].map(x => ({ q: x.querySelector('.exq').value.trim(), a: x.querySelector('.exa').value.trim() })).filter(e => e.q && e.a).slice(0, 8),
+  };
+  store('train', JSON.stringify(T));
+  closeModal(); toast(`Guardado. ${aiName} lo usará desde tu próximo mensaje.`); S.done();
+};
+
+/* the brain, one of three:
+   - Aurora AI: its own, an open model (Qwen) downloaded once and run on this device, offline. Two motors can run it:
+     the graphics card through WebGPU (WebLLM, fast) or the processor through WebAssembly (wllama: slower, but it works on
+     any phone or PC, including the many phones whose graphics card lacks what WebLLM needs). Which model it is depends on
+     the device: phones get a lighter one that fits their memory.
    - Gemini: Google's model over the internet, with the user's free key.
    - Claude: Anthropic's model over the internet, with the user's own API key. */
 const LIB = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
 const WLIB = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@3.13.0/esm/index.js';
 const WWASM = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@3.13.0/esm/wasm/wllama.wasm';
 const HF = (repo, file) => `https://huggingface.co/${repo}/resolve/main/${file}`;
-/* phones get small brains that fit in their memory; computers get the big ones */
-const PHONE = !!(navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const DEV = PHONE ? 'tu móvil' : 'tu PC', THIS = PHONE ? 'este móvil' : 'este PC';
-const BRAINS = [
-  { key: 'lista', pc: 1, name: 'Lista', desc: 'La más inteligente. Tu gráfica puede con ella.', size: '5 GB', ids: ['Qwen3.5-9B-q4f16_1-MLC', 'Qwen3-8B-q4f16_1-MLC', 'Qwen2.5-7B-Instruct-q4f16_1-MLC'] },
-  { key: 'media', pc: 1, name: 'Equilibrada', desc: 'Lista y más rápida de descargar.', size: '2,5 GB', ids: ['Qwen3.5-4B-q4f16_1-MLC', 'Qwen3-4B-q4f16_1-MLC', 'Qwen2.5-3B-Instruct-q4f16_1-MLC'] },
-  { key: 'mini', phone: 1, name: 'Mini', desc: 'La más rápida. Se equivoca más.', size: '500 MB', ids: ['Qwen3.5-0.8B-q4f16_1-MLC', 'Qwen3-0.6B-q4f16_1-MLC', 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC'], cpu: { url: HF('unsloth/Qwen3.5-0.8B-GGUF', 'Qwen3.5-0.8B-Q4_K_M.gguf'), size: '510 MB' } },
-  { key: 'ligera', pc: 1, phone: 1, name: 'Ligera', desc: PHONE ? 'Más lista. Para móviles potentes.' : 'Para probar ya. Se equivoca más.', size: '1,3 GB', ids: ['Qwen3.5-2B-q4f16_1-MLC', 'Qwen3-1.7B-q4f16_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC'], phoneIds: ['Qwen3-1.7B-q4f16_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC'], cpu: { url: HF('unsloth/Qwen3-1.7B-GGUF', 'Qwen3-1.7B-Q4_K_M.gguf'), size: '1 GB' } },
-];
-/* the motor: the graphics card when the browser offers one, otherwise (or after it failed here) the processor */
+const GGUF_S = HF('unsloth/Qwen3.5-0.8B-GGUF', 'Qwen3.5-0.8B-Q4_K_M.gguf'), GGUF_M = HF('unsloth/Qwen3-1.7B-GGUF', 'Qwen3-1.7B-Q4_K_M.gguf');
+const AURORA = PHONE
+  ? { ids: ['Qwen3-1.7B-q4f16_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC'], size: '1 GB', cpu: { url: GGUF_S, size: '510 MB' } }
+  : { ids: ['Qwen3.5-2B-q4f16_1-MLC', 'Qwen3-1.7B-q4f16_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC'], size: '1,3 GB', cpu: { url: GGUF_M, size: '1 GB' } };
+// everything earlier versions could have downloaded, so «Quitar» frees all of it
+const OLD_IDS = ['Qwen3.5-9B', 'Qwen3-8B', 'Qwen2.5-7B-Instruct', 'Qwen3.5-4B', 'Qwen3-4B', 'Qwen2.5-3B-Instruct', 'Qwen3.5-2B', 'Qwen3-1.7B', 'Qwen2.5-1.5B-Instruct', 'Qwen3.5-0.8B', 'Qwen3-0.6B', 'Qwen2.5-0.5B-Instruct'].flatMap(n => [n + '-q4f16_1-MLC', n + '-q4f32_1-MLC']);
+const BR = { aurora: 'Aurora AI', gemini: 'Gemini', claude: 'Claude' };
 let gpuInfo = null, gpuChecked = false;
 const gpuCheck = (async () => {
   if (!navigator.gpu) return null;
   try { const a = await navigator.gpu.requestAdapter(); return a ? { f16: a.features.has('shader-f16') } : null; } catch (e) { return null; }
 })().then(i => { gpuInfo = i; gpuChecked = true; return i; });
 let motor = navigator.gpu && load('motor') !== 'cpu' ? 'gpu' : 'cpu';
-const shown = () => BRAINS.filter(b => motor === 'cpu' ? b.cpu : PHONE ? b.phone : b.pc);
-const sizeOf = b => motor === 'cpu' && b.cpu ? b.cpu.size : b.size;
-const descOf = b => motor === 'cpu' ? (b.key === 'mini' ? 'La más rápida con el procesador. Se equivoca más.' : 'Más lista, pero va lenta con el procesador.') : b.desc;
+const sizeOf = () => motor === 'cpu' ? AURORA.cpu.size : AURORA.size;
 let webllm = null, engine = null, engineId = null;   // the graphics-card motor
 let W = null, wl = null, wlUrl = null;              // the processor motor
-let waking = null, ready = false, bootErr = null, bootDetail = '', loadPct = 0;
-let stored = {};                                     // which local brains are downloaded on this device
-let brainKey = (['claude', 'gemini'].includes(load('brain')) || BRAINS.some(b => b.key === load('brain'))) ? load('brain') : null;
+let waking = null, ready = false, bootErr = null, bootDetail = '', loadPct = 0, lastLoad = null;
+let stored = null;                                   // is Aurora AI downloaded on this device? null: not checked yet
+let brainKey = load('brain');
+if (['mini', 'ligera', 'lista', 'media'].includes(brainKey)) { brainKey = 'aurora'; store('brain', 'aurora'); }
+if (!BR[brainKey]) brainKey = null;
 const onClaude = () => brainKey === 'claude';
 const onGemini = () => brainKey === 'gemini';
-const online = () => onClaude() || onGemini();   // brains that live on the internet: nothing to download
-const brainOf = k => BRAINS.find(b => b.key === k) || null;
+const online = () => onClaude() || onGemini();
 const SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm';
 const CLAUDES = [
   { id: 'claude-opus-5-5', name: 'Opus', full: 'Claude Opus 5.5', tip: 'El más listo · 4 $ entrada / 20 $ salida por millón de tokens' },
@@ -573,6 +705,7 @@ const claudeClient = async () => { await sdk(); return claude || (claude = new S
    Google renames its models often, so the key's own model list decides which Flash and Flash-Lite to use. */
 const GAPI = 'https://generativelanguage.googleapis.com/v1beta';
 const GKEYS_URL = 'https://aistudio.google.com/apikey';
+const KEYS_URL = 'https://platform.claude.com/keys/api-keys';
 const GTIERS = [
   { k: 'lite', name: 'Flash-Lite', tip: 'Más mensajes gratis al día' },
   { k: 'flash', name: 'Flash', tip: 'Más listo, pero pocos mensajes gratis al día' },
@@ -600,57 +733,91 @@ const pickGemini = list => {
   return flash || lite ? { flash: flash || lite, lite } : null;
 };
 const gModel = () => gModels && (gModels[gTier] || gModels.flash || gModels.lite);
-const gName = id => (id || 'Gemini').replace(/-latest$/, '').replace(/^gemini/, 'Gemini').replace(/-/g, ' ').replace(/\bflash\b/, 'Flash').replace(/\blite\b/, 'Lite');
 const lib = async () => webllm || (webllm = await import(LIB));
 const wlib = async () => W || (W = await import(WLIB));
 const appCfg = () => ({ ...webllm.prebuiltAppConfig, cacheBackend: 'indexeddb' });
 // graphics cards without 16-bit maths (common on phones) get the 32-bit build of the same model
 const f32 = id => id.replace('q4f16_1', 'q4f32_1');
 const known = () => new Set(webllm.prebuiltAppConfig.model_list.map(m => m.model_id));
-const pickId = b => { const have = known(), f16 = !gpuInfo || gpuInfo.f16; return ((PHONE && b.phoneIds) || b.ids).map(id => f16 ? id : f32(id)).find(id => have.has(id)) || null; };
-const allIds = b => { const have = known(); return [...new Set([...b.ids, ...(b.phoneIds || [])].flatMap(id => [id, f32(id)]))].filter(id => have.has(id)); };
+const pickId = () => { const have = known(), f16 = !gpuInfo || gpuInfo.f16; return AURORA.ids.map(id => f16 ? id : f32(id)).find(id => have.has(id)) || null; };
+const allIds = () => { const have = known(); return [...new Set(AURORA.ids.flatMap(id => [id, f32(id)]))].filter(id => have.has(id)); };
 const modelName = () => engine ? engineId : wlUrl || '';
 const pretty = id => (id || '').replace(/^.*\//, '').replace(/\.gguf$/i, '').replace(/-Q\d_K_M$/i, '').replace(/-q4f(16|32)_1-MLC$/, '').replace(/-Instruct$/, '').replace(/-/g, ' ');
-const motorText = () => onGemini() ? (geminiKey ? `Usa ${gName(gModel())} de Google por internet con tu clave gratis.` : 'Falta tu clave gratis de Gemini.') : onClaude() ? (claudeKey ? `Usa ${claudeOf(cModel).full} por internet con tu clave. Se paga según lo que uses.` : 'Falta tu clave de API de Claude.') : ready ? `Funciona en ${DEV} con ${pretty(modelName())}, un modelo abierto, usando ${wl && !engine ? 'el procesador' : 'la gráfica'}. No necesita internet.` : bootErr ? 'No se pudo cargar este cerebro.' : brainKey ? 'Cargando el cerebro…' : 'Todavía no hay cerebro elegido.';
 const netErr = m => /Failed to fetch|NetworkError|network|ERR_INTERNET|dynamically imported|download_error/i.test(m);
 const why = err => {
   const m = String((err && (err.message || err)) || '') + ' ' + String((err && err.type) || '');
-  if (err && err.code === 'nocpu') return 'Este cerebro necesita la gráfica, y aquí funciono con el procesador. Elige la Mini o la Ligera.';
-  if (err && err.code === 'nomodel') return 'Este cerebro no está disponible. Elige otro.';
-  if (/quota|QuotaExceeded|storage|disk/i.test(m)) return `No queda espacio en ${THIS} para guardar el cerebro. Libera espacio, o quita otro cerebro en Ajustes.`;
+  if (err && err.code === 'nomodel') return 'Aurora AI no está disponible en este navegador. Usa Gemini o Claude.';
+  if (/quota|QuotaExceeded|storage|disk/i.test(m)) return `No queda espacio en ${THIS} para guardar Aurora AI. Libera espacio y vuelve a intentarlo.`;
   if (/memory|OOM|device (was )?lost|allocation|maxStorageBufferBindingSize|out of bounds/i.test(m)) return PHONE
-    ? 'Tu móvil no tiene memoria suficiente para este cerebro. Prueba la Mini, o usa Gemini (gratis).'
-    : 'Tu PC se quedó sin memoria con este cerebro. Prueba uno más ligero.';
-  if (netErr(m) || /fetch|Failed to load|import/i.test(m)) return 'No pude descargar el cerebro. Revisa tu conexión a internet y vuelve a intentarlo.';
-  if (/context window|ContextWindow|kv_cache_full/i.test(m)) return 'La conversación es demasiado larga para mi cerebro. Empieza un chat nuevo.';
-  return 'Algo falló con mi cerebro.';
+    ? 'Tu móvil no tiene memoria suficiente para Aurora AI con la gráfica. Prueba Ajustes → Motor → Procesador, o usa Gemini (gratis).'
+    : 'Tu PC se quedó sin memoria con Aurora AI. Cierra otras pestañas o programas y vuelve a intentarlo.';
+  if (netErr(m) || /fetch|Failed to load|import/i.test(m)) return 'No pude descargar Aurora AI. Revisa tu conexión a internet y vuelve a intentarlo.';
+  if (/context window|ContextWindow|kv_cache_full/i.test(m)) return 'La conversación es demasiado larga para Aurora AI. Empieza un chat nuevo.';
+  return 'Algo falló con Aurora AI.';
 };
-const bar = $('bar');
+const auroraBusy = () => brainKey === 'aurora' && !!waking && !ready;
+const auroraSub = () => auroraBusy() ? `${stored ? 'Cargando' : 'Instalando'}… ${loadPct}%`
+  : brainKey === 'aurora' && bootErr ? 'No se pudo cargar. Pulsa para reintentar.'
+  : stored || (brainKey === 'aurora' && ready) ? 'Instalada · funciona sin internet'
+  : `Funciona sin internet · se descarga una vez (${sizeOf()})`;
+const subOf = k => k === 'aurora' ? auroraSub()
+  : k === 'gemini' ? 'De Google · gratis por internet' + (geminiKey ? '' : ' · necesita tu clave')
+  : 'De Anthropic · la más lista · de pago' + (claudeKey ? '' : ' · necesita tu clave');
+const auroraStatus = () => auroraBusy() ? `${stored ? 'Cargando' : 'Instalando'}… ${loadPct}%`
+  : brainKey === 'aurora' && ready ? `En uso. Funciona en ${DEV} con ${pretty(modelName())} usando ${wl && !engine ? 'el procesador' : 'la gráfica'}.`
+  : brainKey === 'aurora' && bootErr ? bootErr
+  : stored ? `Instalada en ${THIS}. Funciona sin internet.`
+  : `Sin instalar. Ocupa ${sizeOf()}.`;
+const drawBrains = () => {
+  $('pickName').textContent = brainKey ? BR[brainKey] : 'Elige un cerebro';
+  $('picker').innerHTML = '<div class="ph">Cerebro</div>'
+    + Object.keys(BR).map(k => `<button type="button" class="opt${k === brainKey ? ' on' : ''}" data-k="${k}" role="menuitemradio" aria-checked="${k === brainKey}"><span><b>${BR[k]}</b><small>${esc(subOf(k))}</small></span><svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join('')
+    + '<hr><button type="button" class="opt" data-set><span>Ajustes de los cerebros</span></button>';
+  $('aStat').textContent = auroraStatus();
+  const has = stored || (brainKey === 'aurora' && ready);
+  $('aAct').innerHTML = auroraBusy() ? '' : has ? '<button type="button" class="btn red" id="aRm">Quitar</button>' : '<button type="button" class="btn pri" id="aGet">Instalar</button>';
+  $('mSeg').innerHTML = seg([['gpu', 'Gráfica'], ['cpu', 'Procesador']], motor, v => v === 'gpu' && (!navigator.gpu || (gpuChecked && !gpuInfo)));
+  $('gSeg').innerHTML = seg(GTIERS.map(t => [t.k, t.name, t.tip]), gTier);
+  $('cSeg').innerHTML = seg(CLAUDES.map(c => [c.id, c.name, c.tip]), cModel);
+};
+$('picker').onclick = e => {
+  const o = e.target.closest('[data-k]');
+  if (o) { closePop(true); pick(o.dataset.k); return; }
+  if (e.target.closest('[data-set]')) openModal('set');
+};
+$('aAct').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'aGet') { closeModal(); choose('aurora'); }
+  else if (b.id === 'aRm') twice(b, () => { b.disabled = true; b.textContent = 'Quitando…'; removeAurora(); });
+};
+$('mSeg').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) setMotor(b.dataset.v); };
+$('gSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; gTier = b.dataset.v; store('gtier', gTier); drawBrains(); S.attach(); };
+$('cSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cModel = b.dataset.v; store('cmodel', cModel); drawBrains(); S.attach(); };
+
 const setLoad = (p, text = '') => {
-  if (online()) return;
+  if (brainKey !== 'aurora') return;
+  lastLoad = [p, text];
   const pct = loadPct = Math.max(0, Math.min(100, Math.round((p || 0) * 100)));
   const dl = /Fetching/i.test(text), mb = /(\d+(?:\.\d+)?)\s*MB/i.exec(text);
-  const what = dl ? 'Descargando mi cerebro' : /Loading/i.test(text) ? (motor === 'cpu' ? 'Cargándolo' : 'Cargándolo en la gráfica') : 'Preparando';
+  const what = dl ? 'Descargando' : /Loading/i.test(text) ? (motor === 'cpu' ? 'Cargándola' : 'Cargándola en la gráfica') : 'Preparando';
   bar.style.setProperty('--p', Math.max(pct, 2) + '%'); bar.classList.add('on');
   $('state').textContent = `${dl ? 'descargando' : 'cargando'} · ${pct}%`;
-  const row = document.querySelector(`#brainSeg li[data-k="${brainKey}"] small`);
-  if (row) row.textContent = `Instalando… ${pct}%`;
+  const row = document.querySelector('#picker [data-k=aurora] small'); if (row) row.textContent = auroraSub();
+  $('aStat').textContent = auroraStatus();
   const t = $('bootT');
   if (t) {
     t.textContent = `${what}… ${pct}%`; $('bootBar').style.width = pct + '%';
     $('bootS').textContent = mb ? `${Math.round(+mb[1]).toLocaleString('es')} MB ${dl ? 'descargados. Solo pasa la primera vez.' : 'cargados.'}` : '';
   }
 };
-const settle = () => {
-  bar.classList.remove('on'); app.classList.remove('waking'); $('state').textContent = ''; $('motor').textContent = motorText(); drawSeg(); sync();
-  if (!toast.on) { $('note').innerHTML = noteHtml(); applyName(); }
-};
+const settle = () => { bar.classList.remove('on'); $('state').textContent = ''; drawBrains(); sync(); };
 const dropGpu = () => { const e = engine; engine = null; engineId = null; if (e) Promise.resolve().then(() => e.unload()).catch(() => {}); };
 const dropCpu = () => { const w = wl; wl = null; wlUrl = null; return w ? Promise.resolve().then(() => w.exit()).catch(() => {}) : Promise.resolve(); };
-const wakeGpu = async b => {
+const dropLocal = () => { dropGpu(); dropCpu(); waking = null; };
+const wakeGpu = async () => {
   setLoad(0);
   await lib();
-  const id = pickId(b);
+  const id = pickId();
   if (!id) throw Object.assign(new Error('nomodel'), { code: 'nomodel' });
   await dropCpu();
   if (!(engine && engineId === id)) {
@@ -663,146 +830,102 @@ const wakeGpu = async b => {
   }
   return engine;
 };
-const wakeCpu = async b => {
-  if (!b.cpu) throw Object.assign(new Error('nocpu'), { code: 'nocpu' });
+const wakeCpu = async () => {
   setLoad(0);
   await wlib();
   dropGpu();
-  if (wl && wlUrl === b.cpu.url) return wl;
+  if (wl && wlUrl === AURORA.cpu.url) return wl;
   await dropCpu();
   const w = new W.Wllama({ default: WWASM }, { allowOffline: true, suppressNativeLog: true, logger: W.LoggerWithoutDebug });
   try { w.setCompat('default'); } catch (e) {}   // a build Safari can run
-  await w.loadModelFromUrl(b.cpu.url, { n_ctx: 4096, n_gpu_layers: 0, progressCallback: ({ loaded, total }) => setLoad(total ? loaded / total * .98 : 0, `Fetching ${Math.round(loaded / 1e6)} MB`) });
+  await w.loadModelFromUrl(AURORA.cpu.url, { n_ctx: 4096, n_gpu_layers: 0, progressCallback: ({ loaded, total }) => setLoad(total ? loaded / total * .98 : 0, `Fetching ${Math.round(loaded / 1e6)} MB`) });
   setLoad(1, 'Loading');
-  wl = w; wlUrl = b.cpu.url;
+  wl = w; wlUrl = AURORA.cpu.url;
   return w;
 };
-const wake = key => {
-  const b = brainOf(key);
-  ready = false; bootErr = null; bootDetail = ''; loadPct = 0; app.classList.add('waking'); $('motor').textContent = motorText(); sync(); drawSeg();
+const wake = () => {
+  ready = false; bootErr = null; bootDetail = ''; loadPct = 0; lastLoad = null; drawBrains(); sync();
   return waking = (async () => {
-    if (!b) throw Object.assign(new Error('nomodel'), { code: 'nomodel' });
     await gpuCheck;
     if (motor === 'gpu' && !gpuInfo) motor = 'cpu';
     if (motor === 'gpu') {
-      try { return await wakeGpu(b); } catch (err) {
-        if (brainKey !== key || !b.cpu || netErr(String(err && err.message))) throw err;
+      try { return await wakeGpu(); } catch (err) {
+        if (brainKey !== 'aurora' || netErr(String(err && err.message))) throw err;
         // this graphics card cannot run it (common on phones): the processor can, more slowly
         console.warn('GPU motor failed, using the processor:', err);
-        dropGpu(); motor = 'cpu'; store('motor', 'cpu'); drawSeg();
-        toast(`La gráfica de ${THIS} no pudo con el cerebro. Sigo con el procesador: va más lento, pero funciona.`);
+        dropGpu(); motor = 'cpu'; store('motor', 'cpu'); drawBrains();
+        toast(`La gráfica de ${THIS} no pudo con Aurora AI. Sigo con el procesador: va más lento, pero funciona.`);
       }
     }
-    return await wakeCpu(b);
+    return await wakeCpu();
   })().then(eng => {
-    if (brainKey !== key) { if (online()) dropLocal(); return eng; }   // the user switched brains meanwhile
-    ready = true; stored[key] = true; settle();
+    if (brainKey !== 'aurora') { dropLocal(); return eng; }   // the user switched brains meanwhile
+    ready = true; stored = true; settle();
     if (log.querySelector('.hello')) hello();
-    toast(`${aiName} está lista${wl && !engine ? ', con el procesador' : ''}. Ya funciona sin internet.`); S.done();
+    toast(`Aurora AI está lista${wl && !engine ? ', con el procesador' : ''}. Ya funciona sin internet.`); S.done();
     return eng;
   }, err => {
     console.warn('Brain failed:', err);
-    if (brainKey !== key) { waking = null; throw err; }
-    waking = null; bootErr = why(err); bootDetail = String((err && (err.message || err)) || '').slice(0, 220); settle();
+    waking = null;
+    if (brainKey !== 'aurora') throw err;
+    bootErr = why(err); bootDetail = String((err && (err.message || err)) || '').slice(0, 220); settle();
     if (log.querySelector('.hello')) hello(); else toast(bootErr);
     S.err(); throw err;
   });
 };
 const choose = key => {
   if (key === brainKey && (ready || waking)) return;
-  brainKey = key; store('brain', key); drawSeg();
-  if (key === 'claude') return useClaude();
-  if (key === 'gemini') return useGemini();
-  if (log.querySelector('.hello')) { bootErr = null; ready = false; hello(); }
-  wake(key).catch(() => {});
+  brainKey = key; store('brain', key);
+  if (key !== 'aurora') return useOnline();
+  bootErr = null; ready = false;
+  if (!msgs.length) hello();
+  wake().catch(() => {});
 };
-/* the brain manager: which brains are on this device, install one, remove one */
+// from the picker or the cards: an internet brain without its key opens the place to paste it
+const pick = k => {
+  const needKey = (k === 'claude' && !claudeKey) || (k === 'gemini' && !geminiKey);
+  choose(k);
+  if (needKey && msgs.length) { openModal('set'); setTimeout(() => $(k === 'claude' ? 'ckey' : 'gkey').focus(), 250); }
+};
+const useOnline = () => {
+  dropLocal(); bootErr = null; ready = onClaude() ? !!claudeKey : !!geminiKey; settle();
+  if (!msgs.length) hello();
+  if (ready) { toast(`${aiName} ahora usa ${BR[brainKey]}.`); S.done(); }
+};
+/* is Aurora AI downloaded here? */
 const checkStored = async () => {
-  const before = JSON.stringify(stored);
+  const before = stored;
   try {
     if (motor === 'gpu') {
       await lib();
-      for (const b of shown()) {
-        let h = false;
-        for (const id of allIds(b)) if (await webllm.hasModelInCache(id, appCfg()).catch(() => false)) { h = true; break; }
-        stored[b.key] = h;
-      }
+      let h = false;
+      for (const id of allIds()) if (await webllm.hasModelInCache(id, appCfg()).catch(() => false)) { h = true; break; }
+      stored = h;
     } else {
       await wlib();
-      const urls = new Set((await new W.ModelManager().getModels()).map(m => m.url));
-      for (const b of shown()) stored[b.key] = urls.has(b.cpu.url);
+      stored = (await new W.ModelManager().getModels()).some(m => m.url === AURORA.cpu.url);
     }
-  } catch (e) { console.warn('Could not check the stored brains:', e); }
-  drawSeg();
-  if (JSON.stringify(stored) !== before && log.querySelector('.hello .brains')) hello();
+  } catch (e) { console.warn('Could not check whether Aurora AI is installed:', e); }
+  if (stored !== before) { drawBrains(); if (log.querySelector('.hello .cards')) hello(); }
 };
-const removeBrain = async b => {
-  if (brainKey === b.key) { dropLocal(); ready = false; bootErr = null; brainKey = null; store('brain', ''); }
-  if (navigator.gpu) try { await lib(); for (const id of allIds(b)) await webllm.deleteModelAllInfoInCache(id, appCfg()).catch(() => {}); } catch (e) {}
-  if (b.cpu) try { await wlib(); for (const m of await new W.ModelManager().getModels({ includeInvalid: true })) if (m.url === b.cpu.url) await m.remove(); } catch (e) {}
-  stored[b.key] = false; settle();
+const removeAurora = async () => {
+  if (brainKey === 'aurora') { dropLocal(); ready = false; bootErr = null; brainKey = null; store('brain', ''); }
+  if (navigator.gpu) try { await lib(); for (const id of OLD_IDS) await webllm.deleteModelAllInfoInCache(id, appCfg()).catch(() => {}); } catch (e) {}
+  try { await wlib(); for (const m of await new W.ModelManager().getModels({ includeInvalid: true })) if (m.url === GGUF_S || m.url === GGUF_M) await m.remove(); } catch (e) {}
+  stored = false; settle();
   if (!msgs.length) hello();
-  toast(`${b.name} quitada de ${THIS}. Liberaste unos ${sizeOf(b)}.`); S.close();
+  toast(`Aurora AI quitada de ${THIS}. Liberaste el espacio que ocupaba.`); S.close();
 };
-const drawSeg = () => {
-  const rows = [
-    ...shown().map(b => {
-      const mine = b.key === brainKey, busyHere = mine && waking && !ready;
-      const sub = busyHere ? `Instalando… ${loadPct}%` : mine && ready ? `En uso · ${sizeOf(b)}` : mine && bootErr ? 'No se pudo cargar' : stored[b.key] ? `Instalada · ${sizeOf(b)}` : stored[b.key] === false ? `${sizeOf(b)} · sin instalar` : sizeOf(b);
-      const has = stored[b.key] || (mine && ready);
-      const act = busyHere ? '' : has ? `<button type="button" class="bact" data-rm="${b.key}">Quitar</button>` : stored[b.key] === false ? `<button type="button" class="bact get" data-get="${b.key}">Instalar</button>` : '';
-      return [b.key, b.name, sub, act];
-    }),
-    ['gemini', 'Gemini', 'De Google, gratis por internet' + (geminiKey ? '' : ' · falta tu clave'), ''],
-    ['claude', 'Claude', 'De Anthropic, de pago por internet' + (claudeKey ? '' : ' · falta tu clave'), ''],
-  ];
-  $('brainSeg').innerHTML = rows.map(([k, n, sub, act]) => `<li data-k="${k}" class="${k === brainKey ? 'on' : ''}"><button type="button" class="bpick" data-k="${k}" aria-pressed="${k === brainKey}"><i></i><span><b>${n}</b><small>${sub}</small></span></button>${act}</li>`).join('');
-  $('brainSeg').querySelectorAll('.bpick,[data-get]').forEach(x => x.onclick = () => {
-    const k = x.dataset.k || x.dataset.get;
-    const field = k === 'claude' && !claudeKey ? 'ckey' : k === 'gemini' && !geminiKey ? 'gkey' : null;   // keep Ajustes open so the key can be pasted
-    if (!field) closePop();
-    choose(k);
-    if (field) setTimeout(() => $(field).focus(), 80);
-  });
-  // removing asks twice: the first tap turns the button into a question
-  $('brainSeg').querySelectorAll('[data-rm]').forEach(x => x.onclick = () => {
-    if (!x.classList.contains('sure')) { x.classList.add('sure'); x.textContent = '¿Seguro?'; setTimeout(() => { if (x.isConnected) { x.classList.remove('sure'); x.textContent = 'Quitar'; } }, 4000); return; }
-    x.disabled = true; x.textContent = 'Quitando…';
-    removeBrain(brainOf(x.dataset.rm));
-  });
-  $('mSeg').innerHTML = [['gpu', 'Gráfica'], ['cpu', 'Procesador']].map(([k, n]) => `<button type="button" data-m="${k}" aria-pressed="${k === motor}"${k === 'gpu' && (!navigator.gpu || (gpuChecked && !gpuInfo)) ? ' disabled title="Este navegador no deja usar la gráfica"' : ''}>${n}</button>`).join('');
-  $('mSeg').querySelectorAll('button').forEach(x => x.onclick = () => setMotor(x.dataset.m));
-  sheet.classList.toggle('lon', !online());
-  $('gSeg').innerHTML = GTIERS.map(t => `<button type="button" data-t="${t.k}" title="${t.tip}" aria-pressed="${t.k === gTier}">${t.name}</button>`).join('');
-  $('gSeg').querySelectorAll('button').forEach(x => x.onclick = () => { gTier = x.dataset.t; store('gtier', gTier); drawSeg(); $('motor').textContent = motorText(); S.attach(); });
-  sheet.classList.toggle('ong', onGemini());
-  $('cSeg').innerHTML = CLAUDES.map(c => `<button type="button" data-m="${c.id}" title="${c.tip}" aria-pressed="${c.id === cModel}">${c.name}</button>`).join('');
-  $('cSeg').querySelectorAll('button').forEach(x => x.onclick = () => { cModel = x.dataset.m; store('cmodel', cModel); drawSeg(); $('motor').textContent = motorText(); S.attach(); });
-  sheet.classList.toggle('onc', onClaude());
-};
-drawSeg();
-// frees the graphics card and the processor's memory
-const dropLocal = () => { dropGpu(); dropCpu(); waking = null; };
 const setMotor = m => {
   if (m === motor) return;
-  if (waking && !ready) { toast('Espera a que termine de cargar el cerebro.'); return; }
-  motor = m; store('motor', m); stored = {}; S.attach();
-  if (brainKey && !online()) {
-    if (!shown().includes(brainOf(brainKey))) { dropLocal(); brainKey = null; store('brain', ''); ready = false; bootErr = null; settle(); }
-    else { ready = false; bootErr = null; wake(brainKey).catch(() => {}); }
-    if (!msgs.length) hello();
-  } else drawSeg();
+  if (auroraBusy()) { toast('Espera a que termine de cargar Aurora AI.'); return; }
+  motor = m; store('motor', m); stored = null; S.attach();
+  if (brainKey === 'aurora') { ready = false; bootErr = null; wake().catch(() => {}); if (!msgs.length) hello(); }
+  else drawBrains();
   checkStored();
 };
 
 /* Claude as the brain: the official Anthropic SDK, straight from this page with the user's own key */
-const useClaude = () => {
-  dropLocal(); bootErr = null; ready = !!claudeKey; settle();
-  const onHello = !!log.querySelector('.hello');
-  if (onHello) hello();
-  if (ready) { toast(`${aiName} ahora usa Claude.`); S.done(); }
-  else if (!onHello) toast('Pega tu clave de API de Claude en Ajustes.');
-};
 const whyClaude = err => {
   const m = SDKmod;
   if (!m) return 'No pude conectar con Claude. Revisa tu conexión a internet.';
@@ -825,33 +948,26 @@ const connectClaude = async k => {
     const c = new SDKmod.default({ apiKey: k, dangerouslyAllowBrowser: true });
     await c.models.retrieve(cModel);   // checks the key without spending anything
     claudeKey = k; store('ckey', k); claude = c; $('ckey').value = k;
-    if (onClaude()) { ready = true; bootErr = null; settle(); if (log.querySelector('.hello')) hello(); }
+    if (onClaude()) { ready = true; bootErr = null; settle(); if (log.querySelector('.hello')) hello(); } else drawBrains();
     toast(`Clave guardada. ${aiName} ya puede usar Claude.`); S.done();
     return true;
   } catch (e) { toast(whyClaude(e)); S.err(); return false; }
 };
-const forgetKey = () => {
+const forgetClaude = () => {
   claudeKey = ''; claude = null; store('ckey', '');
-  if (onClaude()) { ready = false; settle(); if (log.querySelector('.hello')) hello(); }
+  if (onClaude()) { ready = false; settle(); if (log.querySelector('.hello')) hello(); } else drawBrains();
   toast(`Clave de Claude borrada de ${THIS}.`);
 };
 const ckeyIn = $('ckey');
 ckeyIn.value = claudeKey;
 ckeyIn.addEventListener('change', () => {
   const v = ckeyIn.value.trim();
-  if (!v) return claudeKey && forgetKey();
+  if (!v) return claudeKey && forgetClaude();
   if (v !== claudeKey) connectClaude(v).then(ok => { if (!ok) ckeyIn.value = claudeKey; });
 });
 ckeyIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ckeyIn.blur(); } });
 
 /* Gemini as the brain */
-const useGemini = () => {
-  dropLocal(); bootErr = null; ready = !!geminiKey; settle();
-  const onHello = !!log.querySelector('.hello');
-  if (onHello) hello();
-  if (ready) { toast(`${aiName} ahora usa Gemini de Google.`); S.done(); }
-  else if (!onHello) toast('Pega tu clave gratis de Gemini en Ajustes.');
-};
 const whyGemini = err => {
   const s = err && err.status, c = (err && err.code) || '', m = String((err && err.message) || '');
   if (!(err instanceof GeminiError)) return 'Algo falló con Gemini: ' + m.slice(0, 160);
@@ -877,14 +993,14 @@ const connectGemini = async k => {
   try {
     const picked = await geminiModels(k);
     geminiKey = k; store('gkey', k); gModels = picked; store('gmodels', JSON.stringify(picked)); $('gkey').value = k;
-    if (onGemini()) { ready = true; bootErr = null; settle(); if (log.querySelector('.hello')) hello(); }
+    if (onGemini()) { ready = true; bootErr = null; settle(); if (log.querySelector('.hello')) hello(); } else drawBrains();
     toast(`Clave guardada. ${aiName} ya puede usar Gemini gratis.`); S.done();
     return true;
   } catch (e) { toast(whyGemini(e)); S.err(); return false; }
 };
 const forgetGemini = () => {
   geminiKey = ''; gModels = null; store('gkey', ''); store('gmodels', '');
-  if (onGemini()) { ready = false; settle(); if (log.querySelector('.hello')) hello(); }
+  if (onGemini()) { ready = false; settle(); if (log.querySelector('.hello')) hello(); } else drawBrains();
   toast(`Clave de Gemini borrada de ${THIS}.`);
 };
 const gkeyIn = $('gkey');
@@ -898,12 +1014,12 @@ gkeyIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefa
 // one streamed answer; calls onText with each new piece and returns how it ended
 const geminiStream = async (system, turns, signal, onText) => {
   if (!gModels) { gModels = await geminiModels(); store('gmodels', JSON.stringify(gModels)); }
-  const body = {
+  const req = {
     systemInstruction: { parts: [{ text: system }] },
     contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.content }] })),
     generationConfig: { maxOutputTokens: 8192 },
   };
-  const r = await gFetch(`/models/${encodeURIComponent(gModel())}:streamGenerateContent?alt=sse`, { method: 'POST', body: JSON.stringify(body), signal });
+  const r = await gFetch(`/models/${encodeURIComponent(gModel())}:streamGenerateContent?alt=sse`, { method: 'POST', body: JSON.stringify(req), signal });
   const rd = r.body.getReader(), dec = new TextDecoder();
   let buf = '', finish = '', blocked = '';
   const take = line => {
@@ -925,8 +1041,8 @@ const geminiStream = async (system, turns, signal, onText) => {
   take(buf.trim());
   return { finish, blocked };
 };
+
 /* rendering: a small, safe markdown (text is escaped first) with paragraphs, lists, headings, quotes, code and links */
-const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inline = s => s
   .replace(/`([^`]+)`/g, '<code>$1</code>')
   .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
@@ -951,66 +1067,92 @@ const block = x => {
   flush();
   return html;
 };
-const md = t => esc(t).split(/```/).map((p, i) => i % 2
-  ? `<pre><code>${p.replace(/^[\w-]*\n/, '')}</code></pre>`
-  : p.split(/\n{2,}/).filter(x => x.trim()).map(block).join('')).join('');
-const imgs = list => (list || []).map(u => `<img src="${u}" alt="Imagen adjunta">`).join('');
+const md = t => esc(t).split(/```/).map((p, i) => {
+  if (!(i % 2)) return p.split(/\n{2,}/).filter(x => x.trim()).map(block).join('');
+  const m = /^([\w#+.-]*)\n/.exec(p), lang = m ? m[1] : '';
+  return `<div class="code"><div class="ch"><span>${lang || 'código'}</span><button type="button" class="cpy">${ICON.copy}Copiar</button></div><pre><code>${(m ? p.slice(m[0].length) : p).replace(/\n$/, '')}</code></pre></div>`;
+}).join('');
 const near = () => log.scrollHeight - log.scrollTop - log.clientHeight < 140;
 const bottom = smooth => requestAnimationFrame(() => log.scrollTo({ top: log.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
 const add = (role, html, smooth = true) => {
+  if (main.classList.contains('empty')) { main.classList.remove('empty'); log.innerHTML = ''; }
   const d = document.createElement('div');
-  log.querySelector('.hello')?.remove();
-  if (role === 'user') { d.className = 'msg me glass'; d.innerHTML = html; }
-  else { d.className = 'msg ai'; d.innerHTML = MARK + '<div class="body">' + html + '</div>'; }
+  d.className = 'turn ' + (role === 'user' ? 'me' : 'ai');
+  d.innerHTML = role === 'user' ? `<div class="bubble">${html}</div>` : `<div class="body">${html}</div>`;
   log.appendChild(d); bottom(smooth);
-  return role === 'user' ? d : d.querySelector('.body');
+  return d.firstElementChild;
 };
+// copy and «volver a generar» under each answer
+const finishTurn = (box, text) => {
+  const t = box.closest('.turn'); if (!t || t.querySelector('.acts')) return;
+  t._text = text;
+  t.insertAdjacentHTML('beforeend', `<div class="acts"><button type="button" class="act" data-a="copy" title="Copiar" aria-label="Copiar">${ICON.copy}</button><button type="button" class="act regen" data-a="regen" title="Volver a generar" aria-label="Volver a generar">${ICON.regen}</button></div>`);
+};
+const markLast = () => {
+  log.querySelectorAll('.turn.ai.last').forEach(t => t.classList.remove('last'));
+  const t = log.lastElementChild;
+  if (t && t.classList.contains('ai')) t.classList.add('last');
+};
+const copyText = (text, btn, label = '') => navigator.clipboard.writeText(text).then(() => {
+  const old = btn.innerHTML; btn.innerHTML = ICON.check + label;
+  setTimeout(() => { if (btn.isConnected) btn.innerHTML = old; }, 1400);
+}, () => toast('No se pudo copiar.'));
+log.addEventListener('click', e => {
+  const c = e.target.closest('.cpy');
+  if (c) { copyText(c.closest('.code').querySelector('code').textContent, c, 'Copiado'); return; }
+  const a = e.target.closest('[data-a]'); if (!a) return;
+  if (a.dataset.a === 'copy') copyText(a.closest('.turn')._text || '', a);
+  else ask({ regen: true });
+});
+const toB = $('toBottom');
+log.addEventListener('scroll', () => toB.classList.toggle('show', !main.classList.contains('empty') && !near()), { passive: true });
+toB.onclick = () => bottom(true);
+
 const IDEAS = [
-  ['Explícame algo', 'cómo funcionan los agujeros negros'],
-  ['Ayúdame a escribir', 'un mensaje para pedir algo con educación'],
-  ['Inventa', 'la idea de un videojuego original'],
-  ['Conóceme', 'pregúntame cosas para recordarlas'],
+  ['Explícame algo', 'Explícame cómo funcionan los agujeros negros, fácil de entender.'],
+  ['Ayúdame a escribir', 'Ayúdame a escribir un mensaje para pedir algo con educación.'],
+  ['Lluvia de ideas', 'Dame 5 ideas para un videojuego original.'],
+  ['Conóceme', 'Hazme preguntas para conocerme mejor y recuerda lo importante.'],
 ];
-const hi = sub => `<div class="who">${MARK}<span class="ainame">${esc(aiName)}</span></div><h2>${sub}</h2>`;
-const KEYS_URL = 'https://platform.claude.com/keys/api-keys';
-const brainRow = (k, name, tag, desc, side, i) => `<button class="brain" data-k="${k}" style="animation-delay:${.1 + i * .05}s"><b>${name}${tag ? ` <em>${tag}</em>` : ''}</b><span>${desc}</span><small>${side}</small></button>`;
+$('chips').innerHTML = IDEAS.map((t, i) => `<button type="button" class="chipx" data-i="${i}">${t[0]}</button>`).join('');
+$('chips').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { inp.value = IDEAS[b.dataset.i][1]; ask(); } };
+const card = (k, i) => {
+  const [desc, side] = {
+    aurora: [`Funciona en ${DEV} sin internet. Tus chats no salen de aquí.`, stored ? 'Instalada' : sizeOf()],
+    gemini: ['De Google. Gratis por internet con tu clave.', 'Gratis'],
+    claude: ['De Anthropic. La más lista, de pago por internet.', 'De pago'],
+  }[k];
+  return `<button type="button" class="card3" data-k="${k}" style="animation-delay:${80 + i * 50}ms"><b>${BR[k]}</b><span>${desc}</span><small>${side}</small></button>`;
+};
 const hello = () => {
+  main.classList.add('empty');
   let inner;
-  if (!brainKey || (bootErr && !online())) {
-    const list = shown();
-    inner = hi(bootErr ? 'Algo salió mal.' : 'Elige mi cerebro.')
-      + (bootErr
+  const auroraErr = brainKey === 'aurora' && bootErr;
+  if (!brainKey || auroraErr) {
+    inner = `<h1>${auroraErr ? 'No pude cargar Aurora AI' : '¿Con qué cerebro funciono?'}</h1>`
+      + (auroraErr
         ? `<p class="err">${esc(bootErr)}${bootDetail ? `<small>Detalle: ${esc(bootDetail)}</small>` : ''}</p>`
-        : `<p>${motor === 'cpu'
-            ? `Este navegador no me deja usar la gráfica de ${DEV}, así que funciono con el procesador: voy más lenta, pero tus chats no salen de aquí. Si prefieres, uso un cerebro por internet.`
-            : `Puedo funcionar entera en ${DEV}, sin mandar tus chats a internet. Si prefieres, uso un cerebro por internet.`}</p>`)
-      + `<div class="brains">${list.map((b, i) => brainRow(b.key, b.name, i === 0 ? 'Recomendada' : '', descOf(b), stored[b.key] ? 'Instalada' : sizeOf(b), i)).join('')}`
-      + brainRow('gemini', 'Gemini', 'Gratis', 'De Google, por internet, con tu clave gratis.', 'Sin descargas', list.length)
-      + brainRow('claude', 'Claude', '', 'La más lista. Por internet, con tu clave de pago.', 'Sin descargas', list.length + 1) + '</div>';
+        : '<p class="sub">Elige uno. Puedes cambiarlo cuando quieras arriba a la izquierda.</p>')
+      + `<div class="cards">${Object.keys(BR).map(card).join('')}</div>`;
   } else if (onGemini() && !geminiKey) {
-    inner = hi('Conéctame con Gemini.')
-      + `<p>Gemini es la IA de Google. Es gratis con un límite de mensajes al día; solo necesito tu clave.</p>`
-      + `<div class="ckey glass"><b>Tu clave gratis de Gemini</b><ol><li>Abre <a href="${GKEYS_URL}" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Pulsa «Create API key» y cópiala.</li><li>Pégala aquí.</li></ol>`
+    inner = '<h1>Conéctame con Gemini</h1><p class="sub">Gemini es la IA de Google. Es gratis con un límite de mensajes al día; solo necesito tu clave.</p>'
+      + `<div class="keycard"><b>Tu clave gratis de Gemini</b><ol><li>Abre <a href="${GKEYS_URL}" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Pulsa «Create API key» y cópiala.</li><li>Pégala aquí.</li></ol>`
       + `<small>Se guarda solo en ${THIS}. En el plan gratis, Google puede usar tus chats para mejorar sus productos.</small>`
-      + `<form id="gkForm"><input class="tin" id="gkIn" type="password" placeholder="Pega tu clave" autocomplete="off" spellcheck="false" aria-label="Clave de API de Gemini"><button>Conectar</button></form></div>`
-      + `<button class="back" id="back">← Elegir otro cerebro</button>`;
+      + '<form id="gkForm"><input class="inp" id="gkIn" type="password" placeholder="Pega tu clave" autocomplete="off" spellcheck="false" aria-label="Clave de API de Gemini"><button class="btn pri">Conectar</button></form></div>'
+      + '<button class="back" id="back">← Elegir otro cerebro</button>';
   } else if (onClaude() && !claudeKey) {
-    inner = hi('Conéctame con Claude.')
-      + `<p>Para usar Claude como cerebro necesito tu clave de API. Es aparte de tu suscripción de Claude y se paga según lo que uses.</p>`
-      + `<div class="ckey glass"><b>Tu clave de API de Claude</b><small>Créala en <a href="${KEYS_URL}" target="_blank" rel="noopener">platform.claude.com</a> y pégala aquí. Se guarda solo en ${THIS}.</small>`
-      + `<form id="ckForm"><input class="tin" id="ckIn" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Clave de API de Claude"><button>Conectar</button></form></div>`
-      + `<button class="back" id="back">← Elegir otro cerebro</button>`;
-  } else if (!ready && !online()) {
-    inner = hi('Estoy despertando…')
-      + `<p>${stored[brainKey] ? 'Cargo mi cerebro; tardo unos segundos.' : `La primera vez descargo mi cerebro; puede tardar unos minutos según tu internet${PHONE ? ' (mejor con wifi)' : ''}. Las siguientes veces solo tardo unos segundos.`}${motor === 'cpu' ? ' Uso el procesador, así que voy algo más lenta.' : ''}</p>`
-      + `<div class="boot glass"><b id="bootT">Preparando…</b><div class="track"><i id="bootBar"></i></div><small id="bootS"></small></div>`;
-  } else {
-    inner = hi('¿En qué piensas hoy?') + `<p>${onGemini() ? 'Ahora uso Gemini de Google por internet, así que tus mensajes pasan por Google.' : onClaude() ? 'Ahora uso Claude por internet, así que tus mensajes pasan por Anthropic.' : `Funciono en ${DEV}, así que tus chats se quedan aquí.`}</p>`
-      + `<div class="ideas">${IDEAS.map((t, i) => `<button class="idea" style="animation-delay:${.1 + i * .05}s"><span><b>${esc(t[0])}:</b> ${esc(t[1])}</span></button>`).join('')}</div>`;
-  }
+    inner = '<h1>Conéctame con Claude</h1><p class="sub">Para usar Claude necesito tu clave de API. Es aparte de tu suscripción de Claude y se paga según lo que uses.</p>'
+      + `<div class="keycard"><b>Tu clave de API de Claude</b><small>Créala en <a href="${KEYS_URL}" target="_blank" rel="noopener">platform.claude.com</a> y pégala aquí. Se guarda solo en ${THIS}.</small>`
+      + '<form id="ckForm"><input class="inp" id="ckIn" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Clave de API de Claude"><button class="btn pri">Conectar</button></form></div>'
+      + '<button class="back" id="back">← Elegir otro cerebro</button>';
+  } else if (brainKey === 'aurora' && !ready) {
+    inner = `<h1>${stored ? 'Cargando Aurora AI…' : 'Instalando Aurora AI…'}</h1>`
+      + `<p class="sub">${stored ? 'Tardo unos segundos.' : `Se descarga una sola vez (${sizeOf()}) y luego funciona sin internet. Puede tardar unos minutos${PHONE ? '; mejor con wifi' : ''}.`}${motor === 'cpu' ? ' Uso el procesador, así que iré algo más lenta.' : ''}</p>`
+      + '<div class="boot"><b id="bootT">Preparando…</b><div class="track"><i id="bootBar"></i></div><small id="bootS"></small></div>';
+  } else inner = '<h1>¿En qué puedo ayudarte?</h1>';
   log.innerHTML = `<div class="hello">${inner}</div>`;
-  log.querySelectorAll('.brain').forEach(c => c.onclick = () => choose(c.dataset.k));
-  log.querySelectorAll('.idea').forEach((c, i) => c.onclick = () => { inp.value = IDEAS[i][0] + ': ' + IDEAS[i][1]; ask(); });
+  if (lastLoad && $('bootT')) setLoad(...lastLoad);
+  log.querySelectorAll('.card3').forEach(c => c.onclick = () => pick(c.dataset.k));
   const f = $('ckForm');
   if (f) f.onsubmit = async e => {
     e.preventDefault();
@@ -1027,50 +1169,56 @@ const hello = () => {
   };
   const bk = $('back');
   if (bk) bk.onclick = () => { brainKey = null; store('brain', ''); settle(); hello(); S.close(); };
+  sync();
 };
 const renderAll = () => {
   log.innerHTML = '';
   if (!msgs.length) return hello();
-  msgs.forEach(m => add(m.role, imgs(m.imgs) + md(m.text || ''), false));
+  main.classList.remove('empty');
+  msgs.forEach(m => {
+    if (m.role === 'user') add('user', esc(m.text), false);
+    else finishTurn(add('assistant', md(m.text || ''), false), m.text);
+  });
+  markLast(); bottom(false); sync();
 };
 
 /* composer */
+let longText = false;
 const sync = () => {
-  inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 200) + 'px';
+  if (!inp.value) longText = false;
+  inp.style.height = 'auto';
+  if (inp.scrollHeight > 48 || inp.value.includes('\n')) longText = true;   // stays two rows until the box is emptied, so it never flickers
+  $('form').classList.toggle('two', longText || thinkOn);
+  inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 208) + 'px';
   const need = !brainKey ? 'Elige primero un cerebro' : onClaude() && !claudeKey ? 'Conecta tu clave de Claude' : onGemini() && !geminiKey ? 'Conecta tu clave de Gemini' : '';
   send.disabled = !busy && (!inp.value.trim() || !!need);
-  inp.placeholder = need || 'Escribe un mensaje';
+  inp.placeholder = need || 'Pregunta lo que quieras';
+  $('chips').hidden = !(main.classList.contains('empty') && ready && !need);
+  $('share').hidden = !msgs.length;
 };
 inp.addEventListener('input', sync);
-inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!send.disabled) busy ? ctrl && ctrl.abort() : ask(); } });
-
-const setMenu = open => { if (open) openPopup('menu'); else if (openPop === 'menu') closePop(); };
-plus.onclick = () => openPopup('menu');
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || !openPop) return;
-  const btn = POPS[openPop][1];
-  closePop(); btn.focus();
+inp.addEventListener('keydown', e => {
+  // on phones Enter makes a new line, as in other chat apps; the arrow sends
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !PHONE) { e.preventDefault(); if (!send.disabled) busy ? ctrl && ctrl.abort() : ask(); }
 });
-$('mIdea').onclick = () => { setMenu(false); const t = IDEAS[Math.floor(Math.random() * 3)]; inp.value = t[0] + ' ' + t[1]; sync(); inp.focus(); };
-$('mClear').onclick = () => { setMenu(false); clearChat(); };
-$('new').onclick = () => clearChat();
-const clearChat = () => {
-  if (ctrl) ctrl.abort();
-  msgs = []; save();
-  log.style.transition = 'opacity .35s var(--out), transform .45s var(--out)';
-  log.style.opacity = 0; log.style.transform = 'translateY(-6px)';
-  setTimeout(() => { hello(); log.style.opacity = 1; log.style.transform = 'none'; }, 360);
-  S.close();
-};
-
-/* asking Nova's own brain */
 $('form').onsubmit = e => { e.preventDefault(); busy ? ctrl && ctrl.abort() : ask(); };
 const setBusy = b => {
-  busy = b; app.classList.toggle('busy', b); send.classList.toggle('stop', b);
-  send.innerHTML = b ? ICON_STOP : ICON_SEND;
+  busy = b; body.classList.toggle('busy', b); send.classList.toggle('stop', b);
+  send.innerHTML = b ? ICON.stop : ICON.send;
   send.setAttribute('aria-label', b ? 'Detener' : 'Enviar');
-  if (!waking || ready) $('state').textContent = b ? 'escribiendo…' : '';
   sync();
+};
+/* «Pensar más»: Qwen3 models reason first (hidden), and Claude spends more effort */
+let thinkOn = load('think') ? load('think') === '1' : !PHONE;
+const applyThink = () => { $('thinkChip').hidden = !thinkOn; $('mThink').setAttribute('aria-checked', thinkOn); sync(); };
+$('mThink').onclick = () => { thinkOn = !thinkOn; store('think', thinkOn ? '1' : '0'); applyThink(); closePop(true); S.open(); };
+$('thinkChip').onclick = () => { thinkOn = false; store('think', '0'); applyThink(); S.close(); };
+$('mIdea').onclick = () => { closePop(true); inp.value = IDEAS[Math.floor(Math.random() * IDEAS.length)][1]; sync(); inp.focus(); };
+$('share').onclick = async () => {
+  const text = msgs.map(m => (m.role === 'user' ? 'Tú: ' : aiName + ': ') + m.text).join('\n\n');
+  if (!text) return;
+  if (navigator.share && PHONE) { try { await navigator.share({ title: (cur && cur.title) || 'Nova', text }); } catch (e) {} return; }
+  navigator.clipboard.writeText(text).then(() => toast('Conversación copiada. Pégala donde quieras.'), () => toast('No se pudo copiar.'));
 };
 
 /* memory tags the model adds at the end of a reply; hidden from the chat, applied when the reply is done */
@@ -1087,19 +1235,28 @@ const applyTags = t => {
   }
   return done;
 };
-const BRAIN = '<svg viewBox="0 0 24 24"><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3 3 0 0 0 7 17.5a2.5 2.5 0 0 0 5 .5V5.5a2 2 0 0 0-3-1z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3 3 0 0 1-3 4.8 2.5 2.5 0 0 1-5 .5"/></svg>';
-const memChip = (body, list) => {
+const memChip = (box, list) => {
   const added = list.filter(x => x[0] === '+').map(x => x[1]), gone = list.filter(x => x[0] === '-').map(x => x[1]);
   const c = document.createElement('button');
-  c.type = 'button'; c.className = 'memchip' + (added.length ? '' : ' forgot'); c.innerHTML = BRAIN;
-  const s = document.createElement('span');
-  s.textContent = [added.length && 'Recordado: ' + added.join(' · '), gone.length && 'Olvidado: ' + gone.join(' · ')].filter(Boolean).join(' — ');
-  c.appendChild(s);
-  c.onclick = e => { e.stopPropagation(); openPopup('memp'); };
-  body.appendChild(c); S.mem();
+  c.type = 'button'; c.className = 'memnote';
+  c.innerHTML = ICON.brain + `<span>${esc([added.length && 'Memoria actualizada: ' + added.join(' · '), gone.length && 'Olvidado: ' + gone.join(' · ')].filter(Boolean).join(' — '))}</span>`;
+  c.onclick = () => openModal('mem');
+  box.appendChild(c); S.mem();
 };
 const today = () => new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const persona = () => `Eres ${aiName}, una IA con nombre y personalidad propios. Hoy es ${today()}. ${onGemini() ? 'Ahora mismo tu cerebro es Gemini, un modelo de Google al que la app se conecta por internet con la clave del usuario.' : onClaude() ? 'Ahora mismo tu cerebro es Claude, un modelo de Anthropic al que la app se conecta por internet con la clave del usuario.' : `Funcionas entera en ${PHONE ? 'el móvil' : 'el ordenador'} del usuario, con un modelo abierto y sin internet: no puedes buscar en la web ni conoces noticias recientes.`}
+// what the user taught it in Entrenar; the small local brain gets a shorter version so it still fits
+const trainText = local => {
+  if (!T.on) return '';
+  const cut = (s, n) => local && s.length > n ? s.slice(0, n) + '…' : s;
+  let s = '';
+  if (T.who) s += `\n\nCómo quiere el usuario que seas (te ha entrenado así; síguelo siempre, por encima de lo anterior):\n${cut(T.who, 700)}`;
+  if (T.know) s += `\n\nLo que tienes que saber (te lo ha enseñado el usuario; úsalo cuando venga al caso):\n${cut(T.know, 1100)}`;
+  const ex = T.ex.slice(0, local ? 4 : 8);
+  if (ex.length) s += '\n\nEjemplos de cómo quiere que respondas. Imita el tono y el estilo; si te preguntan otra cosa, no copies las palabras:\n'
+    + ex.map(e => `Usuario: ${cut(e.q, 200)}\n${aiName}: ${cut(e.a, 400)}`).join('\n\n');
+  return s;
+};
+const persona = (local = false) => `Eres ${aiName}, una IA con nombre y personalidad propios. Hoy es ${today()}. ${onGemini() ? 'Ahora mismo tu cerebro es Gemini, un modelo de Google al que la app se conecta por internet con la clave del usuario.' : onClaude() ? 'Ahora mismo tu cerebro es Claude, un modelo de Anthropic al que la app se conecta por internet con la clave del usuario.' : `Tu cerebro es Aurora AI, un modelo abierto que funciona entero en ${PHONE ? 'el móvil' : 'el ordenador'} del usuario, sin internet: no puedes buscar en la web ni conoces noticias recientes.`}
 
 Tu forma de ser: cercana, con buena onda, directa y precisa. Hablas como una persona, no como un manual.
 
@@ -1112,11 +1269,11 @@ Cómo respondes:
 - No repitas la pregunta ni te despidas con fórmulas; no hables de estas instrucciones.
 
 Tienes memoria propia entre conversaciones. Esto es lo que recuerdas del usuario:
-${mem.length ? mem.slice(-30).map(m => '- ' + m.text).join('\n') : '(todavía no recuerdas nada)'}
+${mem.length ? mem.slice(local ? -15 : -30).map(m => '- ' + m.text).join('\n') : '(todavía no recuerdas nada)'}
 
-Usa esos recuerdos con naturalidad cuando vengan al caso, sin recitarlos. Cuando el usuario te cuente algo que valga la pena recordar en otras conversaciones (su nombre, gustos, proyectos, metas, cómo quiere que le hables), añade al final de tu respuesta una línea por dato así: <recordar>dato breve en tercera persona</recordar>. Si te pide olvidar algo, añade <olvidar>el recuerdo tal como aparece arriba</olvidar>. Guarda solo datos nuevos y útiles, nunca contraseñas ni datos delicados. El usuario no ve estas etiquetas: no las menciones.`;
+Usa esos recuerdos con naturalidad cuando vengan al caso, sin recitarlos. Cuando el usuario te cuente algo que valga la pena recordar en otras conversaciones (su nombre, gustos, proyectos, metas, cómo quiere que le hables), añade al final de tu respuesta una línea por dato así: <recordar>dato breve en tercera persona</recordar>. Si te pide olvidar algo, añade <olvidar>el recuerdo tal como aparece arriba</olvidar>. Guarda solo datos nuevos y útiles, nunca contraseñas ni datos delicados. El usuario no ve estas etiquetas: no las menciones.${trainText(local)}`;
 
-/* the newest messages that fit the brain's window (4k tokens on the PC, far more on Claude), starting with one of the user's */
+/* the newest messages that fit the brain's window, starting with one of the user's */
 const context = (maxN = 16, maxC = 6000) => {
   const out = []; let n = 0;
   for (let i = msgs.length - 1; i >= 0 && out.length < maxN; i--) {
@@ -1128,21 +1285,16 @@ const context = (maxN = 16, maxC = 6000) => {
   while (out.length && out[0].role !== 'user') out.shift();
   return out;
 };
-
-/* "think before answering": Qwen3 models reason first (hidden), and Claude spends more effort */
-const thinkBtn = $('think');
-let thinkOn = load('think') ? load('think') === '1' : !PHONE;
-thinkBtn.setAttribute('aria-checked', thinkOn);
-thinkBtn.onclick = () => { thinkOn = !thinkOn; thinkBtn.setAttribute('aria-checked', thinkOn); store('think', thinkOn ? '1' : '0'); S.open(); };
-const THINKING = '<div class="thinking"><div class="think"><i></i><i></i><i></i></div>Pensando…</div>';
-// one streamed answer from this device's own brain, on whichever motor is loaded; onText(piece, thinking)
+// one streamed answer from Aurora AI, on whichever motor is loaded; onText(piece, thinking)
 const localStream = async (think, signal, onText) => {
   const cpu = !!(wl && !engine);
-  // the processor reads slowly, so it gets a shorter history; it keeps the shared start of the chat between turns
-  const messages = [{ role: 'system', content: persona() }, ...(cpu ? context(10, 3500) : think ? context(12, 4500) : context(16, 6000))];
+  const sys = persona(true);
+  const max = think ? (PHONE ? 1536 : 2048) : (PHONE ? 900 : 1400);
+  // Aurora's window is 4096 tokens (about 3 characters each): the instructions, the chat and the answer must all fit
+  const room = Math.max(800, (4096 - max - 160) * 3 - sys.length);
+  const messages = [{ role: 'system', content: sys }, ...context(cpu ? 10 : 16, Math.min(cpu ? 3500 : 7000, room))];
   // Qwen's own advice: cooler and more focused when thinking; a presence penalty stops small models from looping
   const samp = think ? { temperature: .6, top_p: .95 } : { temperature: .7, top_p: .8 };
-  const max = think ? (PHONE ? 1536 : 2560) : (PHONE ? 900 : 1400);
   if (cpu) {
     const it = await wl.createChatCompletion({ messages, stream: true, abortSignal: signal, max_tokens: max, ...samp, top_k: 20, min_p: 0, penalty_present: 1, cache_prompt: true, chat_template_kwargs: { enable_thinking: think } });
     for await (const ch of it) { const d = ch.choices && ch.choices[0] && ch.choices[0].delta; if (d) onText(d.content || '', !!d.reasoning_content); }
@@ -1154,35 +1306,52 @@ const localStream = async (think, signal, onText) => {
   }
 };
 
-async function ask() {
-  const text = inp.value.trim();
-  if (!text || busy) return;
-  if (!brainKey) { toast(`Primero elige el cerebro de ${aiName}.`); return; }
+async function ask(opt = {}) {
+  if (busy) return;
+  if (!brainKey) { toast('Primero elige un cerebro.'); openPopup('picker'); return; }
   if (onClaude() && !claudeKey) { toast('Primero conecta tu clave de Claude.'); return; }
   if (onGemini() && !geminiKey) { toast('Primero conecta tu clave de Gemini.'); return; }
-  inp.value = ''; sync();
-  msgs.push({ role: 'user', text });
-  add('user', md(text));
+  const list = msgs;
+  if (opt.regen) {
+    if (list.length && list[list.length - 1].role === 'assistant') list.pop();
+    if (!list.length || list[list.length - 1].role !== 'user') return;
+    if (log.lastElementChild && log.lastElementChild.classList.contains('ai')) log.lastElementChild.remove();
+    save();
+  } else {
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = ''; sync();
+    while (list.length && list[list.length - 1].role === 'user') list.pop();   // an earlier question that got no answer
+    list.push({ role: 'user', text });
+    add('user', esc(text));
+    save();
+  }
   S.send();
-  const body = add('assistant', '<div class="think"><i></i><i></i><i></i></div>');
+  const box = add('assistant', '<span class="dot"></span>');
   setBusy(true);
-  let stopped = false, out = '', shown = 0, cs = null, note = '', thinking = false;
+  let stopped = false, out = '', shownN = 0, cs = null, note = '', thinking = false, thinkMode = false, t0 = 0, thought = 0;
   const viaClaude = onClaude(), viaGemini = onGemini();
   const gAbort = new AbortController();
   ctrl = { abort() { stopped = true; try { gAbort.abort(); cs && cs.abort(); engine && engine.interruptGenerate(); } catch (e) {} } };
+  const pre = () => thought ? `<div class="thought">Pensó durante ${thought} s</div>` : '';
   const paint = () => {
     const follow = near(), v = visible(out);
+    const reasoning = thinking || (thinkMode && /<think>/i.test(out));
+    if (reasoning && !t0) t0 = Date.now();
     if (!v) {
       // still reasoning: say so instead of showing nothing
-      if ((thinking || /<think>(?![\s\S]*<\/think>)/i.test(out)) && !body.querySelector('.thinking')) body.innerHTML = THINKING;
+      if (reasoning && !box.querySelector('.thinking')) box.innerHTML = '<span class="thinking">Pensando</span>';
       return;
     }
-    body.innerHTML = md(v);
+    if (t0 && !thought) thought = Math.max(1, Math.round((Date.now() - t0) / 1000));
+    box.innerHTML = pre() + md(v);
     // fade in only the newest paragraph for a soft, steady stream
-    const ps = body.children;
-    if (ps.length > shown) { for (let i = shown; i < ps.length; i++) ps[i].classList.add('fresh'); shown = ps.length; }
+    const ps = box.children;
+    if (ps.length > shownN) { for (let i = shownN; i < ps.length; i++) ps[i].classList.add('fresh'); shownN = ps.length; }
     if (follow) bottom(false);
   };
+  // the answer belongs to the chat it was asked in, even if the user opened another one meanwhile
+  const keep = () => { if (list === msgs) save(); else { const c = chats.find(x => x.msgs === list); if (c) { c.at = Date.now(); persist(); drawChats(); } } };
   try {
     if (viaGemini) {
       const end = await geminiStream(persona(), context(40, 80000), gAbort.signal, t => { out += t; paint(); });
@@ -1200,47 +1369,45 @@ async function ask() {
       if (fin.stop_reason === 'refusal') note = 'Claude prefirió no responder a esto. Prueba a preguntarlo de otra forma.';
       else if (fin.stop_reason === 'max_tokens') note = 'La respuesta era demasiado larga y se cortó.';
     } else {
-      if (!(ready && (engine || wl))) await (waking || wake(brainKey));
+      if (!(ready && (engine || wl))) await (waking || wake());
       if (stopped) throw new Error('stopped');
-      const think = thinkOn && !!engine && /Qwen3/i.test(modelName());   // on the processor thinking would take minutes
+      thinkMode = thinkOn && !!engine && /Qwen3/i.test(modelName());   // on the processor thinking would take minutes
       const onText = (t, r) => { if (r) thinking = true; out += t; paint(); };
-      await localStream(think, gAbort.signal, onText);
+      await localStream(thinkMode, gAbort.signal, onText);
       // if all the room went on thinking, answer again straight away
-      if (think && !stopped && !visible(out)) { out = ''; thinking = false; await localStream(false, gAbort.signal, onText); }
+      if (thinkMode && !stopped && !visible(out)) { out = ''; thinking = false; thinkMode = false; t0 = 0; await localStream(false, gAbort.signal, onText); }
     }
     const said = visible(out);
-    body.innerHTML = md(said || (note ? '' : '…')) + (note ? `<p class="err">${esc(note)}</p>` : '');
-    if (said) { msgs.push({ role: 'assistant', text: said }); save(); }
-    else if (note) { msgs.pop(); save(); }
+    box.innerHTML = pre() + md(said || (note ? '' : '…')) + (note ? `<p class="err">${esc(note)}</p>` : '');
+    if (said) list.push({ role: 'assistant', text: said });
+    keep();
+    if (said) finishTurn(box, said);
     if (!stopped) {
       note ? S.err() : S.done();
       const learned = applyTags(out);
-      if (learned.length) memChip(body, learned);
+      if (learned.length) memChip(box, learned);
     }
   } catch (err) {
     const said = visible(out);
     if (stopped) {
-      body.innerHTML = md(said || '…'); if (said) { msgs.push({ role: 'assistant', text: said }); save(); }
+      box.innerHTML = pre() + md(said || '…');
+      if (said) { list.push({ role: 'assistant', text: said }); finishTurn(box, said); }
     } else {
       console.warn('Answer failed:', err);
       const detail = viaGemini || viaClaude ? '' : String((err && (err.message || err)) || '').slice(0, 220);
-      body.innerHTML = (said ? md(said) : '') + `<p class="err">${esc(viaGemini ? whyGemini(err) : viaClaude ? whyClaude(err) : why(err))}${detail ? `<small>Detalle: ${esc(detail)}</small>` : ''}</p>`; S.err();
-      if (!said) { msgs.pop(); save(); }
+      box.innerHTML = (said ? md(said) : '') + `<p class="err">${esc(viaGemini ? whyGemini(err) : viaClaude ? whyClaude(err) : why(err))}${detail ? `<small>Detalle: ${esc(detail)}</small>` : ''}</p><button type="button" class="btn retry" data-a="retry">Reintentar</button>`;
+      S.err();
+      if (said) list.push({ role: 'assistant', text: said });
     }
-  } finally { setBusy(false); ctrl = null; inp.focus(); }
+    keep();
+  } finally { setBusy(false); ctrl = null; markLast(); if (!PHONE) inp.focus(); }
 }
+send.innerHTML = ICON.send;
 
-send.innerHTML = ICON_SEND;
-
-const noteHtml = () => '<span class="ainame"></span> ' + (onGemini()
-  ? 'usa Gemini de Google por internet y puede equivocarse. Tus mensajes pasan por Google.'
-  : onClaude()
-  ? 'usa Claude por internet y puede equivocarse. Tus mensajes pasan por Anthropic.'
-  : `funciona en ${DEV} y puede equivocarse. Tus chats no salen de aquí.`);
 const toast = t => {
-  const n = $('note');
-  n.textContent = t; n.style.color = 'var(--ink)'; toast.on = true;
-  clearTimeout(toast.t); toast.t = setTimeout(() => { toast.on = false; n.innerHTML = noteHtml(); n.style.color = ''; applyName(); }, 6000);
+  const n = $('toast');
+  n.textContent = t; n.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove('show'), 4500);
 };
 
 /* installing: Chrome and Edge (Android, Windows) offer a real install; on iPhone it is Safari's «Añadir a pantalla de inicio» */
@@ -1248,36 +1415,40 @@ const WEB = /^https?:$/.test(location.protocol);
 const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let installEvt = null;
-const dInst = $('dInst');
-const showInst = () => { dInst.hidden = installed() || !(installEvt || (IOS && WEB)); };
+const nInst = $('nInst');
+const showInst = () => { nInst.hidden = installed() || !(installEvt || (IOS && WEB)); };
 addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); installEvt = e; showInst();
-  if (!load('insthint')) { store('insthint', '1'); toast(`Puedes instalar ${aiName} como app: ⋮ → Instalar app.`); }
+  if (!load('insthint')) { store('insthint', '1'); toast(`Puedes instalar ${aiName} como app: en la barra lateral, «Instalar app».`); }
 });
 addEventListener('appinstalled', () => { installEvt = null; showInst(); toast(`${aiName} ya está instalada.`); S.done(); });
-dInst.onclick = async () => {
-  closePop();
+nInst.onclick = async () => {
+  closeSide();
   if (installEvt) { const e = installEvt; e.prompt(); try { await e.userChoice; } catch (x) {} installEvt = null; showInst(); }
   else if (IOS) toast('En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio».');
 };
-showInst();
 // offline copy of the app itself (only when served from a website, not from a file)
 if (WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+$('wipeAll').onclick = e => twice(e.currentTarget, () => { chats = []; persist(); closeModal(); newChat(); toast('Todos los chats borrados.'); });
+
+/* start */
 if (onClaude()) ready = !!claudeKey;
 if (onGemini()) ready = !!geminiKey;
-// last visit died while loading the brain into the graphics card: use the processor from now on
+// last visit died while loading Aurora into the graphics card: use the processor from now on
 const crashed = load('gputry') === '1' && motor === 'gpu';
 if (crashed) { motor = 'cpu'; store('motor', 'cpu'); store('gputry', ''); }
+sndBtn.setAttribute('aria-checked', soundOn);
+applyTheme(); applyAnim(); applyName(); applyThink(); applySide(); renderMem(); drawChats();
 renderAll(); settle();
 if (crashed) toast(`La última vez la gráfica de ${THIS} se colgó. Ahora uso el procesador: más lento, pero funciona.`);
-// wake the chosen local brain on open: from the browser's copy after the first download
-if (brainKey && !online()) wake(brainKey).catch(() => {});
-// once we know whether the graphics card works here, show the right brains and which are already installed
+// wake Aurora on open: from the browser's copy after the first download
+if (brainKey === 'aurora') wake().catch(() => {});
+// once we know whether the graphics card works here, show whether Aurora is already installed
 gpuCheck.then(() => {
-  if (!gpuInfo && motor === 'gpu') { motor = 'cpu'; if (log.querySelector('.hello .brains')) hello(); }
-  drawSeg();
-  if (!brainKey) checkStored();
+  if (!gpuInfo && motor === 'gpu') { motor = 'cpu'; if (log.querySelector('.hello .cards')) hello(); }
+  drawBrains();
+  if (brainKey !== 'aurora') checkStored();
 });
 }
 </script>

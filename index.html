@@ -112,6 +112,12 @@ body.busy .turn.ai.live .av::after{content:'';position:absolute;inset:0;z-index:
 .body h3{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.3;margin:24px 0 10px}.body h4{font-size:17px;font-weight:700;margin:20px 0 8px}
 .body>h3:first-child,.body>h4:first-child{margin-top:0}
 .body blockquote{margin:0 0 14px;padding-left:14px;border-left:3px solid var(--acc);color:var(--soft)}
+.body hr{border:0;border-top:1px solid var(--line2);margin:20px 0}
+.tbl{margin:4px 0 16px;overflow-x:auto;border:1px solid var(--line2);border-radius:12px;-webkit-overflow-scrolling:touch}
+.tbl table{border-collapse:collapse;min-width:100%;width:max-content;font-size:14.5px;line-height:1.45}
+.tbl th,.tbl td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);max-width:30ch;overflow-wrap:normal;word-break:normal}
+.tbl th{font-weight:700;background:var(--tint);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
 .body b{font-weight:700;color:var(--hi)}
 .body i{font-style:italic}
 .body code{font:14px var(--mono);background:var(--tint);border-radius:6px;padding:2px 5px}
@@ -147,6 +153,16 @@ body.busy .turn.ai.live .av::after{content:'';position:absolute;inset:0;z-index:
 .pic.wait::before{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--acc) 14%,transparent) 50%,transparent 65%);background-size:260% 100%;animation:sheen 1.8s linear infinite}
 @keyframes sheen{from{background-position:130% 0}to{background-position:-130% 0}}
 .pic figcaption{position:relative;font-size:14px;color:var(--soft);text-align:center;max-width:30ch}
+/* asking for the pincel in the chat, with its download right there */
+.artcard{width:min(460px,100%);padding:18px 18px 16px;border-radius:14px;border:1.5px solid var(--line2);background:var(--bg)}
+.artcard b{display:block;font-size:16px;letter-spacing:-.01em}
+.artcard p{margin:6px 0 14px;color:var(--soft);font-size:14.5px;line-height:1.5}
+.artcard .abar{display:none;height:6px;border-radius:3px;background:var(--tint);overflow:hidden;margin:2px 0 8px}
+.artcard .abar i{display:block;height:100%;width:0;background:var(--acc);border-radius:3px;transition:width .3s var(--out)}
+.artcard .ast{display:block;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.artcard .ast:empty{display:none}
+.artcard.on .abar{display:block}
+.artcard.on .btn{display:none}
 
 /* the empty chat: Nova's mark, a greeting, or the button to download Aurora, or Aurora loading */
 .hello{width:100%;max-width:720px;margin:auto;padding:0 24px;text-align:center;animation:up .5s var(--out) backwards}
@@ -292,6 +308,8 @@ textarea.inp{height:auto;padding:10px 12px;resize:vertical;line-height:1.5;min-h
   #side{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(300px,84vw);transform:translateX(-102%);margin-left:0!important;padding-top:max(10px,env(safe-area-inset-top));box-shadow:var(--shadow)}
   body.side-open #side{transform:none}
   .sscrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(10,8,6,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+  :root[data-theme=dark] .sscrim{background:rgba(0,0,0,.62)}
+  :root[data-theme=dark] #side{border-right:1px solid var(--line2)}
   body.side-open .sscrim{opacity:1;pointer-events:auto}
   .only-closed{display:grid}
   header{padding:env(safe-area-inset-top) 8px 0;height:auto;min-height:58px}
@@ -362,7 +380,7 @@ body.calm *,body.calm *::before,body.calm *::after{animation:none!important;tran
         <button class="tobottom" id="toBottom" aria-label="Ir al final"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
         <form class="composer" id="form">
           <div class="pop" id="pmenu" role="menu">
-            <button type="button" class="mi" id="mPic"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-5-5-9 9"/></svg><span>Crear imagen<small>Con internet · una cada 45 s</small></span></button>
+            <button type="button" class="mi" id="mPic"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-5-5-9 9"/></svg><span>Crear imagen<small>La dibujo yo, sin internet</small></span></button>
             <button type="button" class="mi" id="mIdea"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01" stroke-width="2.6"/></svg><span>Sorpréndeme</span></button>
           </div>
           <button type="button" class="circ plus" id="plus" aria-label="Más opciones" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -390,7 +408,8 @@ body.calm *,body.calm *::before,body.calm *::after{animation:none!important;tran
       <div class="set"><span>Mente<small id="mTip"></small></span><div class="seg" id="mSeg"></div></div>
       <p class="lead">La mente de Nova. Vive en este aparato: funciona con el procesador y sin internet, y tus chats no salen de aquí.</p>
       <h3 class="sec">Imágenes</h3>
-      <p class="lead">Para dibujar, Nova escribe una descripción en inglés y se la pasa a Pollinations, un servicio gratis de internet que devuelve la imagen. Solo le llega esa descripción, nunca tus chats. Hace falta conexión y hace una imagen cada 45 segundos. El navegador guarda las que crees, así que normalmente se ven también sin internet.</p>
+      <div class="set"><span>Pincel<small id="artStat"></small></span><span id="artAct"></span></div>
+      <p class="lead">Nova dibuja ella misma, en este aparato y sin internet, con su propio pincel (SDXS, un modelo de imágenes abierto). Se descarga una vez. Tus imágenes se quedan aquí y no salen de este aparato.</p>
       <h3 class="sec">Datos</h3>
       <div class="set"><span>Borrar todos los chats<small>No se puede deshacer.</small></span><button class="btn red" id="wipeAll">Borrar</button></div>
     </div>
@@ -637,7 +656,7 @@ const deleteChat = id => {
   const was = cur && cur.id === id;
   chats = chats.filter(c => c.id !== id); persist();
   if (was) newChat(); else drawChats();
-  toast('Chat borrado.'); S.close();
+  toast('Chat borrado.'); S.close(); prunePics();
 };
 
 /* sidebar, menus and dialogs */
@@ -751,8 +770,11 @@ const MINDS = {
   lista: { url: GGUF_L, size: '2 GB', ctx: PHONE ? 2048 : 4096 },
   rapida: LOWMEM ? { url: GGUF_T, size: '400 MB', ctx: 2048, tpl: QUICK_TPL } : { url: GGUF_M, size: '1 GB', ctx: PHONE ? 2048 : 4096, tpl: QUICK_TPL },
 };
+// PCs with plenty of cores start with Lista: there it writes about as fast as one reads (measured: 6 words a second with
+// 12 of 16 cores), and it knows and reasons far better. Phones and smaller PCs start with Rápida.
+const STRONG = !PHONE && (navigator.hardwareConcurrency || 2) >= 12 && !(navigator.deviceMemory < 8);
 let mindKey = load('mind');
-if (!MINDS[mindKey] || (LOWMEM && mindKey === 'lista')) mindKey = 'rapida';
+if (!MINDS[mindKey] || (LOWMEM && mindKey === 'lista')) mindKey = STRONG ? 'lista' : 'rapida';
 // the last visit died while Lista went into memory (a phone can close the page): use Rápida from now on
 const crashed = load('loadtry') === 'lista' && mindKey === 'lista';
 if (crashed) { mindKey = 'rapida'; store('mind', 'rapida'); }
@@ -789,8 +811,9 @@ const drawBrains = () => {
   $('pickName').textContent = brainKey === 'aurora' ? 'Aurora AI' : 'Descargar Aurora';
   $('pickBtn').classList.toggle('on', ready);
   $('aStat').textContent = auroraStatus();
-  $('mSeg').innerHTML = seg([['rapida', 'Rápida', 'Responde en pocos segundos'], ['lista', 'Lista', 'Más lista, pero tarda más']], mindKey, v => v === 'lista' && LOWMEM);
-  $('mTip').textContent = mindKey === 'lista' ? `Más lista y mejor con idiomas, pero tarda bastante más en responder. Ocupa ${MINDS.lista.size}.` : `Responde en pocos segundos. Ocupa ${MINDS.rapida.size}.`;
+  $('mSeg').innerHTML = seg([['rapida', 'Rápida', 'Responde en pocos segundos'], ['lista', 'Lista', 'Más inteligente; escribe algo más despacio']], mindKey, v => v === 'lista' && LOWMEM);
+  $('mTip').textContent = upgrading ? `Descargando la mente «Lista» mientras uso la «Rápida»… ${upPct}%`
+    : mindKey === 'lista' ? `Más inteligente y mejor con idiomas; escribe algo más despacio. Ocupa ${MINDS.lista.size}.` : `Responde en pocos segundos, pero sabe menos. Ocupa ${MINDS.rapida.size}.`;
   const has = stored || ready;
   $('aAct').innerHTML = auroraBusy() ? '' : has ? '<button type="button" class="btn red" id="aRm">Quitar</button>' : `<button type="button" class="btn pri" id="aGet">${bootErr ? 'Reintentar' : 'Descargar'}</button>`;
 };
@@ -870,7 +893,7 @@ const wake = () => {
   ready = false; bootErr = null; bootDetail = ''; loadPct = 0; lastLoad = null; drawBrains(); sync();
   return waking = wakeCpu().then(w => {
     if (brainKey !== 'aurora') { dropLocal(); return w; }   // removed meanwhile
-    ready = true; stored = true; settle(); prewarm(); pruneOthers();
+    ready = true; stored = true; settle(); prewarm(); pruneOthers().then(() => setTimeout(upgrade, 8000));
     if (log.querySelector('.hello')) hello();
     if (!was) { toast('Aurora AI está lista. Desde ahora funciona sin internet.'); S.done(); }
     return w;
@@ -917,8 +940,29 @@ const adoptStored = async () => {
     const have = (await new W.ModelManager().getModels()).map(m => m.url);
     if (have.includes(AURORA.url)) return;
     const k = Object.keys(MINDS).find(k => have.includes(MINDS[k].url));
-    if (k) { mindKey = k; store('mind', k); AURORA = MINDS[k]; drawBrains(); }
+    // (on a strong PC, Rápida is used only until Lista is here: see upgrade)
+    if (k) { mindKey = k; if (!(STRONG && k === 'rapida')) store('mind', k); AURORA = MINDS[k]; drawBrains(); }
   } catch (e) {}
+};
+// A strong PC that has Rápida, and never chose a mind, gets Lista in the background while Rápida keeps answering, and
+// switches to it at a quiet moment
+let upgrading = null, upPct = 0;
+const upgrade = () => {
+  if (!STRONG || load('mind') || mindKey !== 'rapida' || brainKey !== 'aurora' || upgrading) return;
+  upgrading = (async () => {
+    await wlib();
+    const mm = new W.ModelManager();
+    if (!(await mm.getModels()).some(m => m.url === GGUF_L)) {
+      toast(`Me estoy haciendo más lista: descargo la mente «Lista» (${MINDS.lista.size}) mientras hablamos.`);
+      await mm.downloadModel(GGUF_L, { progressCallback: ({ loaded, total }) => { const p = total ? Math.floor(loaded / total * 100) : 0; if (p !== upPct) { upPct = p; drawBrains(); } } });
+    }
+    const swap = () => {
+      if (load('mind') || mindKey !== 'rapida') return;   // the user chose meanwhile
+      if (busy || auroraBusy() || openM) return setTimeout(swap, 4000);   // (waking stays set once Aurora is open)
+      setMind('lista'); toast('Ahora uso la mente «Lista», más inteligente. Puedes volver a «Rápida» en Ajustes.'); S.done();
+    };
+    swap();
+  })().catch(e => console.warn('Could not get Lista:', e)).finally(() => { upgrading = null; drawBrains(); });
 };
 /* is Aurora AI downloaded here? */
 const checkStored = async () => {
@@ -954,21 +998,38 @@ const inline = s => s
   .replace(/`([^`]+)`/g, '<code>$1</code>')
   .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
   .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>')
-  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/(^|[\s(])(https?:\/\/[^\s<)]*[^\s<).,;:!?'"])/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');   // bare addresses too
+// tables (| a | b |), which the minds like to write, scroll sideways on narrow screens instead of breaking the page
+const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+const table = rows => {
+  const head = rows.head === 1 ? `<thead><tr>${cells(rows[0]).map(c => `<th>${c}</th>`).join('')}</tr></thead>` : '';
+  const body = rows.slice(head ? 1 : 0).map(r => `<tr>${cells(r).map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+  return `<div class="tbl"><table>${head}<tbody>${body}</tbody></table></div>`;
+};
 const block = x => {
-  let html = '', list = null, para = [];
+  let html = '', list = null, para = [], rows = null;
   const flush = () => {
     if (para.length) { html += `<p>${para.map(inline).join('<br>')}</p>`; para = []; }
     if (list) { html += `</${list}>`; list = null; }
+    if (rows) { html += table(rows); rows = null; }
   };
   for (const l of x.split('\n')) {
     let m;
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      if (!rows) { flush(); rows = []; }
+      if (/^[\s|:-]+$/.test(l) && l.includes('-')) rows.head = rows.length; else rows.push(l);
+      continue;
+    }
+    if (rows) flush();
     if ((m = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(l))) {
       const kind = m[1] ? 'ol' : 'ul';
-      if (para.length || list !== kind) { flush(); html += `<${kind}>`; list = kind; }
+      // a numbered list cut by a paragraph goes on from its own number, not from 1 again
+      if (para.length || list !== kind) { flush(); html += kind === 'ol' && +m[1] > 1 ? `<ol start="${+m[1]}">` : `<${kind}>`; list = kind; }
       html += `<li>${inline(m[2])}</li>`;
     } else if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) { flush(); const h = m[1].length < 3 ? 'h3' : 'h4'; html += `<${h}>${inline(m[2])}</${h}>`; }
     else if ((m = /^&gt;\s?(.*)$/.exec(l))) { flush(); html += `<blockquote>${inline(m[1])}</blockquote>`; }
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { flush(); html += '<hr>'; }
     else if (l.trim()) { if (list) flush(); para.push(l); }
   }
   flush();
@@ -976,8 +1037,9 @@ const block = x => {
 };
 const md = t => esc(t).split(/```/).map((p, i) => {
   if (!(i % 2)) return p.split(/\n{2,}/).filter(x => x.trim()).map(block).join('');
-  const m = /^([\w#+.-]*)\n/.exec(p), lang = m ? m[1] : '';
-  return `<div class="code"><div class="ch"><span>${lang || 'código'}</span><button type="button" class="cpy">${ICON.copy}Copiar</button></div><pre><code>${(m ? p.slice(m[0].length) : p).replace(/\n$/, '')}</code></pre></div>`;
+  const m = /^([\w#+.-]*)\n/.exec(p), lang = m ? m[1] : '', code = (m ? p.slice(m[0].length) : p).replace(/\n$/, '');
+  if (!code.trim()) return '';   // small minds sometimes write empty boxes between paragraphs
+  return `<div class="code"><div class="ch"><span>${lang || 'código'}</span><button type="button" class="cpy">${ICON.copy}Copiar</button></div><pre><code>${code}</code></pre></div>`;
 }).join('');
 const near = () => log.scrollHeight - log.scrollTop - log.clientHeight < 140;
 const bottom = smooth => requestAnimationFrame(() => log.scrollTo({ top: log.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
@@ -1007,93 +1069,297 @@ const finishPic = box => {
   t.insertAdjacentHTML('beforeend', `<div class="acts">${actBtn('dl', 'Descargar', ICON.down)}${actBtn('again', 'Otra versión', ICON.regen)}</div>`);
 };
 
-/* images. They are the one thing that needs internet: Aurora writes a description in English and Pollinations, a free
-   service, draws it. Only that description leaves the device. The image is shown the way Pollinations is meant to be used
-   from websites, as a plain image on the page, and the browser keeps it (Pollinations marks images to be kept for a year),
-   so old chats usually show them offline too. The free service draws one image every 45 s for each connection, so Nova
-   waits its turn. */
-const PIC_GAP = 46000;
-const picUrl = i => `https://image.pollinations.ai/prompt/${encodeURIComponent(i.en)}?width=${i.w}&height=${i.h}&seed=${i.seed}&nologo=true`;
+/* images, drawn by Nova herself on this device with her «pincel»: SDXS-512 DreamShaper, an open Stable Diffusion
+   (OpenRAIL++ licence) that draws in a single step. ONNX Runtime runs it on the processor, in a worker of its own so the
+   page stays smooth. It is downloaded once (940 MB) and after that draws without internet: about 2 s on a PC, some
+   seconds more on a phone. The images stay on the device (in OPFS), never sent anywhere.
+   Measured: with its graph optimised, the half-size weights became full-size ones and it took 3.5 GB of memory; left as
+   it is, the three parts take about 2 GB and draw just as fast (2.5 s with 12 cores). Without ONNX Runtime's own memory
+   pool it took 9 s. */
+const ART = {
+  base: 'https://huggingface.co/blinkfy/CVClass-SDXS-ONNX/resolve/1fd4b780fb0ead12bbf73f60b90ab2f5d03b53a5/', size: '940 MB',
+  files: [['tokenizer/vocab.json', 1059962], ['tokenizer/merges.txt', 524619], ['vae_decoder/model.fp16.onnx', 2468157],
+    ['text_encoder/model.fp16.onnx', 246280550], ['unet/model.fp16.onnx', 689988794]],
+};
+const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+const ART_TOTAL = ART.files.reduce((s, f) => s + f[1], 0);
+// runs in the pincel's worker: its source is copied there, so it uses nothing from this page
+function artWorker() {
+  let ort = null, S = null, enc = null;
+  const root = () => navigator.storage.getDirectory();
+  const fname = p => p.replace(/\//g, '__');
+  // CLIP's tokenizer: lower case, byte-level BPE (words end in </w>), 77 tokens
+  const tokenizer = (vocab, mergeText) => {
+    const ranks = new Map(mergeText.trim().split('\n').slice(1, 49152 - 256 - 2 + 1).map((m, i) => [m, i]));
+    const bs = []; for (let i = 33; i <= 126; i++) bs.push(i); for (let i = 161; i <= 172; i++) bs.push(i); for (let i = 174; i <= 255; i++) bs.push(i);
+    const cs = bs.slice(); let n = 0; for (let b = 0; b < 256; b++) if (!bs.includes(b)) { bs.push(b); cs.push(256 + n++); }
+    const b2u = []; bs.forEach((b, i) => { b2u[b] = String.fromCharCode(cs[i]); });
+    const te = new TextEncoder(), cache = new Map();
+    const bpe = tok => {
+      if (cache.has(tok)) return cache.get(tok);
+      let w = [...tok]; w[w.length - 1] += '</w>';
+      for (;;) {
+        let best = -1, at = -1;
+        for (let i = 0; i < w.length - 1; i++) { const r = ranks.get(w[i] + ' ' + w[i + 1]); if (r !== undefined && (best < 0 || r < best)) { best = r; at = i; } }
+        if (at < 0) break;
+        const a = w[at], b = w[at + 1], out = [];
+        for (let i = 0; i < w.length; i++) { if (i < w.length - 1 && w[i] === a && w[i + 1] === b) { out.push(a + b); i++; } else out.push(w[i]); }
+        w = out;
+      }
+      cache.set(tok, w); return w;
+    };
+    return text => {
+      const ids = [];
+      for (const m of text.replace(/\s+/g, ' ').trim().toLowerCase().matchAll(/'s|'t|'re|'ve|'m|'ll|'d|\p{L}+|\p{N}|[^\s\p{L}\p{N}]+/gu))
+        for (const p of bpe([...te.encode(m[0])].map(b => b2u[b]).join(''))) ids.push(vocab[p] ?? 49407);
+      const out = [49406, ...ids.slice(0, 75), 49407];
+      while (out.length < 77) out.push(49407);
+      return out;
+    };
+  };
+  // the same noise for the same seed
+  const gauss = (n, seed) => {
+    let s = seed >>> 0;
+    const r = () => { s += 0x6D2B79F5; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const a = new Float32Array(n);
+    for (let i = 0; i < n; i += 2) { const u = Math.max(r(), 1e-12), v = r(), m = Math.sqrt(-2 * Math.log(u)); a[i] = m * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = m * Math.sin(2 * Math.PI * v); }
+    return a;
+  };
+  // one Euler step from t = 999 (Stable Diffusion's noise schedule)
+  let ab = 1; for (let i = 0; i < 1000; i++) { const b = (Math.sqrt(0.00085) + (Math.sqrt(0.012) - Math.sqrt(0.00085)) * i / 999) ** 2; ab *= 1 - b; }
+  const SIGMA = Math.sqrt((1 - ab) / ab);
+  // downloads what is missing, going on from where it stopped if it was cut off
+  const get = async (id, { base, files }) => {
+    const dir = await (await root()).getDirectoryHandle('nova-art', { create: true });
+    const total = files.reduce((s, f) => s + f[1], 0);
+    let done = 0, last = 0;
+    for (const [p, bytes] of files) {
+      const h = await (await dir.getFileHandle(fname(p), { create: true })).createSyncAccessHandle();
+      try {
+        let at = h.getSize();
+        if (at > bytes) { h.truncate(0); at = 0; }
+        if (at < bytes) {
+          const res = await fetch(base + p, at ? { headers: { Range: `bytes=${at}-` } } : {});
+          if (!res.ok) throw new Error('download_error ' + res.status);
+          if (at && res.status !== 206) { h.truncate(0); at = 0; }   // it sent the whole file again
+          const rd = res.body.getReader();
+          for (;;) {
+            const { done: end, value } = await rd.read(); if (end) break;
+            h.write(value, { at }); at += value.length;
+            const now = Date.now(); if (now - last > 150) { last = now; postMessage({ id, type: 'prog', done: done + at, total }); }
+          }
+          h.flush();
+        }
+        if (h.getSize() !== bytes) throw new Error('download_error size');
+      } finally { h.close(); }
+      done += bytes;
+    }
+  };
+  const open = async ({ lib, threads }) => {
+    if (S) return;
+    if (!ort) { ort = await import(lib + 'ort.wasm.min.mjs'); ort.env.wasm.wasmPaths = lib; ort.env.wasm.numThreads = threads; }
+    const dir = await (await root()).getDirectoryHandle('nova-art');
+    const file = async p => (await dir.getFileHandle(fname(p))).getFile();
+    if (!enc) enc = tokenizer(JSON.parse(await (await file('tokenizer/vocab.json')).text()), await (await file('tokenizer/merges.txt')).text());
+    const o = { executionProviders: ['wasm'], graphOptimizationLevel: 'disabled' };
+    const make = async p => ort.InferenceSession.create(new Uint8Array(await (await file(p)).arrayBuffer()), o);
+    S = { te: await make('text_encoder/model.fp16.onnx'), unet: await make('unet/model.fp16.onnx'), vae: await make('vae_decoder/model.fp16.onnx') };
+  };
+  const draw = async ({ prompt, seed, name }) => {
+    const ids = BigInt64Array.from(enc(prompt).map(BigInt));
+    const emb = (await S.te.run({ input_ids: new ort.Tensor('int64', ids, [1, 77]) })).last_hidden_state;
+    const n = 4 * 64 * 64, noise = gauss(n, seed), x = new Float32Array(n), inp = new Float32Array(n), k = 1 / Math.sqrt(SIGMA * SIGMA + 1);
+    for (let i = 0; i < n; i++) { x[i] = noise[i] * SIGMA; inp[i] = x[i] * k; }
+    const eps = (await S.unet.run({ sample: new ort.Tensor('float32', inp, [1, 4, 64, 64]), timestep: new ort.Tensor('float32', new Float32Array([999]), [1]), encoder_hidden_states: emb })).out_sample.data;
+    for (let i = 0; i < n; i++) x[i] -= SIGMA * eps[i];
+    const out = (await S.vae.run({ latent_sample: new ort.Tensor('float32', x, [1, 4, 64, 64]) })).sample;
+    const [, , H, W] = out.dims, d = out.data, px = W * H, rgba = new Uint8ClampedArray(px * 4);
+    for (let i = 0; i < px; i++) { rgba[i * 4] = (d[i] + 1) * 127.5; rgba[i * 4 + 1] = (d[px + i] + 1) * 127.5; rgba[i * 4 + 2] = (d[2 * px + i] + 1) * 127.5; rgba[i * 4 + 3] = 255; }
+    const c = new OffscreenCanvas(W, H); c.getContext('2d').putImageData(new ImageData(rgba, W, H), 0, 0);
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: .92 });
+    const dir = await (await root()).getDirectoryHandle('nova-pics', { create: true });
+    const h = await (await dir.getFileHandle(name, { create: true })).createSyncAccessHandle();
+    try { h.truncate(0); h.write(new Uint8Array(await blob.arrayBuffer()), { at: 0 }); h.flush(); } finally { h.close(); }
+    return blob;
+  };
+  self.onmessage = async ({ data: m }) => {
+    try {
+      const value = m.type === 'get' ? await get(m.id, m) : m.type === 'open' ? await open(m) : m.type === 'draw' ? await draw(m) : null;
+      postMessage({ id: m.id, type: 'ok', value });
+    } catch (e) { postMessage({ id: m.id, type: 'error', message: String((e && e.message) || e) }); }
+  };
+}
+let artW = null, artSeq = 0;
+const artCalls = new Map();
+const artCall = (type, data = {}, prog) => new Promise((ok, no) => {
+  if (!artW) {
+    artW = new Worker(URL.createObjectURL(new Blob([`(${artWorker})()`], { type: 'text/javascript' })), { type: 'module' });
+    artW.onmessage = ({ data: m }) => {
+      const c = artCalls.get(m.id); if (!c) return;
+      if (m.type === 'prog') { if (c.prog) c.prog(m); return; }
+      artCalls.delete(m.id);
+      if (m.type === 'error') c.no(new Error(m.message)); else c.ok(m.value);
+    };
+    artW.onerror = e => { e.preventDefault(); artDrop('art-crash ' + (e.message || '')); };
+  }
+  const id = ++artSeq; artCalls.set(id, { ok, no, prog });
+  artW.postMessage({ id, type, ...data });
+});
+// closing the worker frees all its memory (and stops whatever it was doing)
+const artDrop = (why = 'stopped') => {
+  if (artW) { artW.terminate(); artW = null; }
+  for (const c of artCalls.values()) c.no(new Error(why));
+  artCalls.clear();
+};
+const artDir = (name, create = false) => navigator.storage.getDirectory().then(r => r.getDirectoryHandle(name, { create }));
+let artStored = null, artGetting = null, artPct = 0, artErr = '';
+const checkArt = async () => {
+  try {
+    const d = await artDir('nova-art'); let ok = true;
+    for (const [p, b] of ART.files) if ((await (await d.getFileHandle(p.replace(/\//g, '__'))).getFile()).size !== b) ok = false;
+    artStored = ok;
+  } catch (e) { artStored = false; }
+  drawArt(); return artStored;
+};
+const artWhy = e => {
+  const m = String((e && (e.message || e)) || '');
+  if (/quota|QuotaExceeded|NoModificationAllowed|storage|disk/i.test(m)) return `No queda espacio en ${THIS} para el pincel (${ART.size}). Libera espacio y vuelve a intentarlo.`;
+  if (/download_error|Failed to fetch|NetworkError|network|dynamically imported|Failed to load/i.test(m)) return artStored ? 'No pude abrir el pincel. Vuelve a intentarlo.' : 'No pude descargar el pincel. Revisa tu conexión y vuelve a intentarlo: internet solo hace falta para esta descarga.';
+  if (/NotFound|could not be found/i.test(m)) return 'Falta el pincel en este aparato. Descárgalo en Ajustes → Imágenes.';
+  if (/memory|OOM|alloc|out of bounds|Aborted|art-crash|^\d+$/i.test(m)) return `${PHONE ? 'Tu móvil' : 'Tu PC'} se quedó sin memoria al dibujar. Cierra otras apps o pestañas y vuelve a intentarlo.`;
+  return 'No pude dibujar la imagen. Vuelve a intentarlo.';
+};
+// once; the engine is fetched too, so the service worker keeps it and the pincel works without internet
+const getArt = () => artGetting || (artGetting = (async () => {
+  artErr = ''; artPct = 0; drawArt();
+  try {
+    await artCall('get', { base: ART.base, files: ART.files }, m => { artPct = Math.min(99, Math.floor(m.done / m.total * 100)); drawArt(); });
+    await Promise.all(['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'].map(f => fetch(ORT + f).then(r => r.blob()).catch(() => {})));
+    artStored = true; artDrop(); toast('Ya tengo mi pincel: dibujo sin internet.'); S.done();
+  } catch (e) {
+    if (!/^stopped/.test(e.message)) { console.warn('Pincel download failed:', e); artErr = artWhy(e); toast(artErr); S.err(); }
+    throw e;
+  } finally { artGetting = null; drawArt(); }
+})());
+const removeArt = async () => {
+  artDrop();
+  try { await (await navigator.storage.getDirectory()).removeEntry('nova-art', { recursive: true }); } catch (e) {}
+  artStored = false; artErr = ''; drawArt(); toast('Pincel quitado.');
+};
+const drawArt = () => {
+  const pct = `${artPct}%`;
+  $('artStat').textContent = artGetting ? `Descargando… ${pct}` : artStored ? 'Descargado. Dibuja sin internet, en unos segundos.' : artErr || `Sin descargar. Ocupa ${ART.size}.`;
+  $('artAct').innerHTML = artGetting ? '<button type="button" class="btn" id="artStop">Parar</button>'
+    : artStored ? '<button type="button" class="btn red" id="artRm">Quitar</button>' : `<button type="button" class="btn pri" id="artGet">${artErr ? 'Reintentar' : 'Descargar'}</button>`;
+  log.querySelectorAll('.artcard').forEach(c => {
+    c.classList.toggle('on', !!artGetting);
+    c.querySelector('.abar i').style.width = pct;
+    c.querySelector('.ast').textContent = artGetting ? `Descargando… ${pct}` : artErr || '';
+  });
+};
+$('artAct').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'artGet') getArt().catch(() => {});
+  else if (b.id === 'artStop') artDrop();
+  else if (b.id === 'artRm') twice(b, () => { b.disabled = true; b.textContent = 'Quitando…'; removeArt(); });
+};
+// in the chat, when an image is asked for before the pincel is here
+const artCard = () => `<div class="artcard"><b>Primero, mi pincel</b><p>Dibujo yo misma, en ${THIS} y sin internet. Para eso descargo mi pincel una vez (${ART.size}).</p><div class="abar"><i></i></div><small class="ast"></small><button type="button" class="btn pri" data-a="getart">Descargar pincel · ${ART.size}</button></div>`;
+// phones that may not hold both minds at once (iPhones don't say how much memory they have): Aurora steps out while
+// the pincel draws, and comes back with the next message
+const TIGHT = PHONE && !(navigator.deviceMemory >= 6);
+const artThreads = () => {
+  const c = navigator.hardwareConcurrency || 2;
+  return !crossOriginIsolated ? 1 : PHONE ? Math.max(1, Math.min(8, Math.floor(c / 2)) - 1) : Math.max(1, Math.min(12, Math.floor(c * .75)));
+};
+const picURLs = new Map();
 const newSeed = () => Math.floor(Math.random() * 1e9);
-const picFig = (img, cap) => `<figure class="pic wait" style="--ar:${img ? img.w + '/' + img.h : 1}"><figcaption>${cap}</figcaption></figure>`;
+// The open pincel holds about 2 GB. A phone gives it back at once; a PC keeps it a few minutes, for the next image
+// (opening it again takes a couple of seconds).
+let artIdle = 0;
+// draws one image and keeps it; gives its id
+const drawPic = async (en, seed, cap) => {
+  clearTimeout(artIdle);
+  // (waking must go too: left as it was, the next message thought Aurora was still open)
+  const out = TIGHT && wl;
+  if (out) { stopWarm(); await dropCpu(); waking = null; ready = false; drawBrains(); }
+  let id, blob;
+  try {
+    cap(artW ? 'Dibujando…' : 'Preparando el pincel…');
+    await artCall('open', { lib: ORT, threads: artThreads() });
+    cap('Dibujando…');
+    id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    blob = await artCall('draw', { prompt: en, seed, name: id + '.jpg' });
+  } finally {
+    if (PHONE) artDrop(); else artIdle = setTimeout(() => { if (!artCalls.size) artDrop('idle'); }, 4 * 60e3);
+    // Aurora comes back while the user looks at the image, so the next message doesn't wait for it
+    if (out) setTimeout(() => { if (brainKey === 'aurora' && !wl && !waking) wake().catch(() => {}); }, 300);
+  }
+  picURLs.set(id, URL.createObjectURL(blob));
+  return id;
+};
+const picSrc = async id => {
+  if (!picURLs.has(id)) picURLs.set(id, URL.createObjectURL(await (await (await artDir('nova-pics')).getFileHandle(id + '.jpg')).getFile()));
+  return picURLs.get(id);
+};
+// images of deleted chats (or replaced by another version) go; a brand-new one may not be in a chat yet
+const prunePics = async () => {
+  try {
+    const keep = new Set();
+    for (const list of [msgs, ...chats.map(c => c.msgs)]) for (const m of list) if (m.img && m.img.id) keep.add(m.img.id + '.jpg');
+    const d = await artDir('nova-pics'), gone = [];
+    for await (const [n, h] of d.entries()) if (!keep.has(n) && Date.now() - (await h.getFile()).lastModified > 120000) gone.push(n);
+    for (const n of gone) {
+      await d.removeEntry(n).catch(() => {});
+      const id = n.replace(/\.jpg$/, ''); if (picURLs.has(id)) { URL.revokeObjectURL(picURLs.get(id)); picURLs.delete(id); }
+    }
+  } catch (e) {}
+};
+// images from earlier versions were drawn by an internet service; they still show from there
+const picUrl = i => `https://image.pollinations.ai/prompt/${encodeURIComponent(i.en)}?width=${i.w}&height=${i.h}&seed=${i.seed}&nologo=true`;
+const picFig = cap => `<figure class="pic wait"><figcaption>${cap}</figcaption></figure>`;
 const capOf = (fig, t) => { const c = fig.querySelector('figcaption'); if (c) c.textContent = t; };
 const showPic = (fig, img) => {
-  fig.className = 'pic'; fig.style.setProperty('--ar', `${img.w}/${img.h}`);
-  const i = new Image(); i.alt = img.en; i.title = img.en;
-  i.onerror = () => {
-    if (!fig.isConnected) return;
-    fig.className = 'pic gone';
-    fig.innerHTML = `<figcaption>${navigator.onLine === false ? 'Esta imagen no está guardada en este aparato. Se verá cuando vuelva internet.' : 'No pude cargar esta imagen. Pulsa «Otra versión» para dibujarla de nuevo.'}</figcaption>`;
-  };
-  i.src = picUrl(img);
+  fig.className = 'pic'; fig.style.setProperty('--ar', img.own ? '1' : `${img.w}/${img.h}`);
+  const i = new Image(); i.alt = img.en; i.title = img.en; i.decoding = 'async';
+  const gone = t => { if (fig.isConnected) { fig.className = 'pic gone'; fig.innerHTML = `<figcaption>${t}</figcaption>`; } };
+  const lost = img.own ? 'Esta imagen ya no está en este aparato. Pulsa «Otra versión» para dibujarla de nuevo.'
+    : navigator.onLine === false ? 'Esta imagen es de una versión anterior y se ve con internet. Pulsa «Otra versión» para que la dibuje yo.' : 'No pude cargar esta imagen. Pulsa «Otra versión» para que la dibuje yo.';
+  i.onerror = () => gone(lost);
   fig.replaceChildren(i);
+  if (img.own) picSrc(img.id).then(u => { i.src = u; }, () => gone(lost)); else i.src = picUrl(img);
 };
-const pause = (ms, signal) => new Promise((ok, no) => {
-  const t = setTimeout(ok, ms);
-  if (signal) signal.addEventListener('abort', () => { clearTimeout(t); no(new Error('stopped')); }, { once: true });
-});
-// asked for as a plain image on the page, the way Pollinations is meant to be used from websites
-const loadImg = (url, signal) => new Promise((ok, no) => {
-  const i = new Image();
-  const t = setTimeout(() => { i.src = ''; no(new Error('pic-timeout')); }, 90000);
-  i.onload = () => { clearTimeout(t); ok(i); };
-  i.onerror = () => { clearTimeout(t); no(new Error('pic-load')); };
-  if (signal) signal.addEventListener('abort', () => { clearTimeout(t); i.src = ''; no(new Error('stopped')); }, { once: true });
-  i.src = url;
-});
-// draws it, waiting its turn first. When the free service is full it answers with a «busy» picture of its own, always
-// 768×768, so images are asked for in other sizes (it draws at most 768 a side) and that one is told apart by its size.
-const fetchPic = async (img, signal, cap) => {
-  for (let tries = 0; ; tries++) {
-    const end = (+load('picat') || 0) + PIC_GAP;
-    while (Date.now() < end) {
-      const s = Math.ceil((end - Date.now()) / 1000);
-      cap(tries ? `El servicio gratis está lleno ahora mismo. Lo intento otra vez en ${s} s…` : `El servicio gratis dibuja una imagen cada 45 s. Empiezo en ${s} s…`);
-      await pause(Math.min(1000, end - Date.now()), signal);
-    }
-    cap('Dibujando…');
-    store('picat', Date.now());
-    let err;
-    try {
-      const i = await loadImg(picUrl(img), signal);
-      if (!(i.naturalWidth === 768 && i.naturalHeight === 768)) return;
-      err = new Error('pic-busy');
-    } catch (e) { err = e; }   // or over the free limit (another device on the same connection drew one)
-    if (/stopped/.test(err.message) || tries >= 2 || navigator.onLine === false) throw err;
-    img.seed = newSeed();   // another address: the browser may have kept the failed answer for this one
-  }
-};
-const picWhy = e => {
-  const m = String((e && (e.message || e)) || '');
-  if (/offline-pic/.test(m) || navigator.onLine === false || netErr(m)) return 'Para crear imágenes necesito internet, y ahora no hay conexión. Para hablar no me hace falta.';
-  if (/pic-busy/.test(m)) return 'El servicio gratis de imágenes está lleno ahora mismo. Vuelve a intentarlo en unos minutos.';
-  return 'El servicio gratis de imágenes no respondió; puede que esté ocupado. Vuelve a intentarlo en un minuto.';
-};
-// the image opens on its own, where the browser can save it (a page can't save another site's image by itself)
-const savePic = turn => {
+const savePic = async turn => {
   const m = turn._msg; if (!m || !m.img) return;
-  if (PHONE) return toast('Mantén pulsada la imagen y elige «Descargar imagen» o «Guardar».');
-  window.open(picUrl(m.img), '_blank', 'noopener');
-  toast('Abierta en otra pestaña: clic derecho y «Guardar imagen como…».');
+  if (!m.img.own) { window.open(picUrl(m.img), '_blank', 'noopener'); return; }
+  try {
+    const u = await picSrc(m.img.id), blob = await (await fetch(u)).blob();
+    const name = `nova-${m.img.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'imagen'}.jpg`;
+    const file = new File([blob], name, { type: 'image/jpeg' });
+    // on a phone, the share sheet is where «Guardar imagen» is
+    if (PHONE && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} return; }
+    const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    toast('Imagen guardada en Descargas.');
+  } catch (e) { toast('No encuentro esta imagen en este aparato.'); }
 };
 // the same description with another seed: no need to ask Aurora again
 const againPic = async turn => {
   if (busy) return toast('Espera a que termine.');
   const m = turn._msg; if (!m || !m.img) return;
-  const list = msgs, fig = turn.querySelector('.pic'), old = m.img, img = { ...old, seed: newSeed() };
+  if (!(artStored || await checkArt())) { openModal('set'); return toast('Primero descarga el pincel, en «Imágenes».'); }
+  const list = msgs, fig = turn.querySelector('.pic'), old = m.img;
   fig.className = 'pic wait'; fig.innerHTML = '<figcaption>Dibujando otra versión…</figcaption>';
   turn.classList.add('live'); setBusy(true); S.send();
-  const ab = new AbortController(); let stopped = false;
-  ctrl = { abort() { stopped = true; try { ab.abort(); } catch (e) {} } };
+  let stopped = false;
+  ctrl = { abort() { stopped = true; artDrop(); } };
   try {
-    if (navigator.onLine === false) throw new Error('offline-pic');
-    await fetchPic(img, ab.signal, t => capOf(fig, t));
-    m.img = img;
+    const seed = newSeed(), id = await drawPic(old.en, seed, t => capOf(fig, t));
+    m.img = { en: old.en, seed, id, own: 1 };
     if (list === msgs) save(); else persist();
-    showPic(fig, img); S.done();
+    showPic(fig, m.img); S.done(); prunePics();
   } catch (e) {
     if (fig.isConnected) showPic(fig, old);
-    if (!stopped) { console.warn('Image failed:', e); toast(picWhy(e)); S.err(); }
+    if (!stopped) { console.warn('Image failed:', e); toast(artWhy(e)); S.err(); }
   } finally { turn.classList.remove('live'); setBusy(false); ctrl = null; }
 };
 
@@ -1139,6 +1405,7 @@ log.addEventListener('click', e => {
   else if (k === 'speak') speak(turn._text || '', a);
   else if (k === 'dl') savePic(turn);
   else if (k === 'again') againPic(turn);
+  else if (k === 'getart') { a.disabled = true; getArt().then(() => { if (!busy && turn.isConnected && turn === log.lastElementChild) ask({ regen: true }); }, () => { a.disabled = false; }); }
   else if (broken) reopen();
   else ask({ regen: true });
 });
@@ -1192,7 +1459,7 @@ const renderAll = () => {
   main.classList.remove('empty');
   msgs.forEach(m => {
     if (m.role === 'user') add('user', esc(m.text), false);
-    else if (m.img) { const box = add('assistant', picFig(m.img, ''), false); box.parentElement._msg = m; finishPic(box); showPic(box.firstElementChild, m.img); }
+    else if (m.img) { const box = add('assistant', picFig(''), false); box.parentElement._msg = m; finishPic(box); showPic(box.firstElementChild, m.img); }
     else finishTurn(add('assistant', md(m.text || ''), false), m.text);
   });
   // an old chat appears at once: animating every message together is what made opening chats stutter
@@ -1313,7 +1580,7 @@ const trainText = local => {
 const memText = () => (mem.length ? mem.slice(-15).map(m => '- ' + m.text).join('\n') : '(nada todavía)') + (T.user ? `\n- Se llama ${T.user}.` : '');
 const persona = (local = true, memories = memText()) => {
   const dev = PHONE ? 'móvil' : 'ordenador';
-  return `Te llamas ${aiName}. Hablas como una persona cercana y directa, no como un manual. Funcionas dentro del ${dev} de quien te habla, sin internet: no puedes buscar en la web ni sabes noticias recientes. Sí puedes crear imágenes cuando hay conexión: basta con pedírtelas («haz una imagen de…»).
+  return `Te llamas ${aiName}. Hablas como una persona cercana y directa, no como un manual. Funcionas dentro del ${dev} de quien te habla, sin internet: no puedes buscar en la web ni sabes noticias recientes. Sí puedes crear imágenes: las dibujas tú, aquí y sin internet; basta con pedírtelas («haz una imagen de…»).
 
 Cómo respondes:
 - En el idioma del último mensaje del usuario, salvo que te pida otro; sin mezclar idiomas. En español, de tú. Si te piden traducir, hazlo como alguien nativo.
@@ -1332,6 +1599,47 @@ ${memories}`;
 // (with a description of the format instead of an example, the small mind copied the description itself; without an
 // example in another language, it wrote the description in the user's language)
 const IMG_HINT = '(Image request: reply only with <imagen>…</imagen> containing a prompt for an image generator, always in English: translate what the user asked for and add style, setting and lighting. No other text. Example: for «dibuja un perro en la nieve» → <imagen>a dog playing in the snow, winter forest, soft morning light, digital painting</imagen>)';
+// Small minds get sums wrong: a message with a sum in it goes with its exact result, worked out here. Only + − × ÷ ^,
+// brackets and «15% de 80» are understood, and nothing in the message is ever run as code.
+const mathNum = s => /^\d{1,3}(\.\d{3})+$/.test(s) ? +s.replace(/\./g, '') : /^\d{1,3}(,\d{3})+$/.test(s) ? +s.replace(/,/g, '') : +s.replace(',', '.');
+const calc = src => {
+  const toks = src.match(/\d[\d.,]*|[-+*/^()]/g);
+  if (!toks || toks.join('') !== src.replace(/\s+/g, '')) return null;
+  let i = 0;
+  const atom = () => {
+    const t = toks[i++];
+    if (t === '(') { const v = sum(); if (toks[i++] !== ')') throw 0; return v; }
+    if (t === '-') return -atom();
+    if (t === '+') return atom();
+    if (t && /\d/.test(t)) { const v = mathNum(t); if (Number.isNaN(v)) throw 0; return v; }
+    throw 0;
+  };
+  const pow = () => { const b = atom(); if (toks[i] === '^') { i++; return b ** pow(); } return b; };
+  const prod = () => { let v = pow(); while (toks[i] === '*' || toks[i] === '/') { const o = toks[i++], r = pow(); v = o === '*' ? v * r : v / r; } return v; };
+  const sum = () => { let v = prod(); while (toks[i] === '+' || toks[i] === '-') { const o = toks[i++], r = prod(); v = o === '+' ? v + r : v - r; } return v; };
+  try { const v = sum(); return i === toks.length && Number.isFinite(v) ? v : null; } catch (e) { return null; }
+};
+// A message that is only a sum («¿cuánto es 237 x 48 + 1250?», «15% de 80», «what's 2^10») is answered here, exactly
+// and at once. (Given the exact result as a note, the minds still redid the sum, got it wrong, and told the user they
+// had made a mistake.)
+const MATH_ASK = /^(?:oye|hey|porfa|por favor|please)?[\s,]*(?:cu[aá]nto (?:es|son|da|sale)|calcula(?:me)?|resuelve|haz la cuenta|what(?:'s| is)|how much is|calculate|solve|c[aâ]t (?:face|e)|combien (?:font|fait)|quanto (?:fa|é|e)|wie ?viel (?:ist|sind))?[\s:,]*/i;
+const quickMath = text => {
+  const body = text.trim().replace(/^[¿¡]+/, '').replace(MATH_ASK, '').replace(/[\s¿?=!.]+$/, '');
+  if (!/\d/.test(body) || body.length > 80) return null;
+  const t = body.toLowerCase()
+    .replace(/(\d+(?:[.,]\d+)?)\s*%\s*(?:de|del|of|din|von|di)\s+(\d+(?:[.,]\d+)?)/g, '($1/100*$2)')
+    .replace(/(\d|\))\s*(?:[x×·]|por|times|ori|fois|mal)\s*(?=[\d(])/g, '$1*').replace(/÷/g, '/').replace(/\*\*/g, '^')
+    .replace(/(\d|\))\s+(?:m[aá]s|plus|und)\s+(?=[\d(])/g, '$1+').replace(/(\d|\))\s+(?:menos|minus)\s+(?=[\d(])/g, '$1-')
+    .replace(/(\d|\))\s+(?:entre|dividido (?:por|entre)|divided by)\s+(?=[\d(])/g, '$1/');
+  if (!/^[-(\d][\d\s.,+\-*/^()]*$/.test(t) || !/[\d)]\s*[-+*/^]\s*[-(]*\d/.test(t)) return null;
+  if (/^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}$/.test(t.replace(/\s/g, ''))) return null;   // a date
+  const v = calc(t); if (v === null) return null;
+  const loc = { es: 'es-ES', en: 'en-US', ro: 'ro-RO', fr: 'fr-FR', pt: 'pt-PT', it: 'it-IT', de: 'de-DE' }[langOf(text)] || 'es-ES';
+  const r = Math.abs(v) >= 1e15 ? v.toExponential(6) : v.toLocaleString(loc, { maximumFractionDigits: 6 });
+  const shown = body.includes('%') ? body.replace(/\s+/g, ' ')
+    : t.replace(/\s+/g, '').replace(/([\d)])([+-])/g, '$1 $2 ').replace(/\*/g, ' × ').replace(/\//g, ' ÷ ').trim();
+  return `${shown} = **${r}**`;
+};
 const readOf = m => m.role === 'user' ? [m.text, m.pic ? IMG_HINT : langNote(m.text)].filter(Boolean).join('\n\n')
   : m.img ? `<imagen>${m.img.en}</imagen>` : (m.text || '');
 /* the newest messages that fit the brain's window, starting with one of the user's. The window keeps its start for as
@@ -1375,9 +1683,6 @@ const picPrompt = (out, q) => {
   if (en.length < 8 || /image generator|english prompt/i.test(en)) en = q;   // nothing, or it copied the instructions
   return en.slice(0, 400);
 };
-// (never 768×768: see fetchPic)
-const picSize = q => /vertical|m[oó]vil|phone|tel[eé]fono|historia|story|tiktok|p[oó]ster/i.test(q) ? [432, 768]
-  : /horizontal|landscape|paisaje|panor[aá]mic|fondo de pantalla|wallpaper|banner|portada|cover/i.test(q) ? [768, 432] : [720, 720];
 // Before its first answer Aurora has to read its instructions, which takes a while on a processor.
 // It reads them as soon as it opens, while the user is still typing; later answers reuse that reading.
 let warm = null;
@@ -1474,9 +1779,17 @@ async function ask(opt = {}) {
     add('user', esc(text));
     save();
   }
-  const pic = !!list[list.length - 1].pic;   // an image: Aurora describes it, Pollinations draws it
+  const pic = !!list[list.length - 1].pic;   // an image: Aurora describes it in English, the pincel draws it
+  const sum = pic ? null : quickMath(list[list.length - 1].text);
+  if (sum) {   // Nova's calculator: exact, and at once
+    S.send();
+    const box = add('assistant', md(sum));
+    list.push({ role: 'assistant', text: sum }); save(); finishTurn(box, sum); markLast(); S.done();
+    setTimeout(prewarm, 400);
+    return;
+  }
   S.send();
-  const box = add('assistant', pic ? picFig(null, 'Pensando la imagen…') : '<span class="typing" aria-label="Escribiendo"><i></i><i></i><i></i></span>');
+  const box = add('assistant', pic ? picFig('Pensando la imagen…') : '<span class="typing" aria-label="Escribiendo"><i></i><i></i><i></i></span>');
   const turnEl = box.parentElement; turnEl.classList.add('live');
   setBusy(true);
   let stopped = false, out = '', shownN = 0, drawing = false;
@@ -1498,21 +1811,21 @@ async function ask(opt = {}) {
   // the answer belongs to the chat it was asked in, even if the user opened another one meanwhile
   const keep = () => { if (list === msgs) save(); else { const c = chats.find(x => x.msgs === list); if (c) { c.at = Date.now(); persist(); drawChats(); } } };
   try {
-    if (pic && navigator.onLine === false) throw new Error('offline-pic');   // no need to wake Aurora for nothing
+    if (pic && !(artStored || await checkArt())) throw new Error('need-art');   // no need to wake Aurora for nothing
     if (!(ready && wl)) await (waking || wake());
     if (warm && warmFor !== list) stopWarm();   // it was reading another chat: no need to wait for that
     if (warm) await warm;
     if (broken && reopen(true)) await new Promise(() => {});
     if (stopped) throw new Error('stopped');
     if (pic) {
-      await localStream(gAbort.signal, t => { out += t; }, 150);
+      await localStream(gAbort.signal, t => { out += t; }, 90);   // the pincel reads at most 75 words
       sessionStorage.removeItem('nova-reopen');
       if (stopped) throw new Error('stopped');
-      const q = list[list.length - 1].text, [w, h] = picSize(q);
-      const img = { en: picPrompt(out, q), seed: newSeed(), w, h }, fig = box.firstElementChild;
-      fig.style.setProperty('--ar', `${w}/${h}`);
+      const q = list[list.length - 1].text, en = picPrompt(out, q), seed = newSeed(), fig = box.firstElementChild;
       drawing = true;
-      await fetchPic(img, gAbort.signal, t => capOf(fig, t));
+      ctrl = { abort() { stopped = true; artDrop(); } };
+      const img = { en, seed, id: await drawPic(en, seed, t => capOf(fig, t)), own: 1 };
+      if (stopped) throw new Error('stopped');
       const m = { role: 'assistant', text: '', img };
       list.push(m); keep();
       showPic(fig, img); turnEl._msg = m; finishPic(box); S.done();
@@ -1545,7 +1858,8 @@ async function ask(opt = {}) {
         console.warn('Image failed:', err);
         if (isCrash(err)) broken = true;
         const m = String((err && err.message) || '');
-        box.innerHTML = `<p class="err">${esc(drawing || /offline-pic/.test(m) ? picWhy(err) : why(err))}</p><button type="button" class="btn retry" data-a="retry">Reintentar</button>`;
+        if (/need-art/.test(m)) { box.innerHTML = artCard(); drawArt(); }
+        else box.innerHTML = `<p class="err">${esc(drawing ? artWhy(err) : why(err))}</p><button type="button" class="btn retry" data-a="retry">Reintentar</button>`;
         S.err();
       }
     } else if (stopped) {
@@ -1595,7 +1909,7 @@ nInst.onclick = async () => {
 // offline copy of the app itself (only when served from a website, not from a file)
 if (WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-$('wipeAll').onclick = e => twice(e.currentTarget, () => { chats = []; persist(); closeModal(); newChat(); toast('Todos los chats borrados.'); });
+$('wipeAll').onclick = e => twice(e.currentTarget, () => { chats = []; persist(); closeModal(); newChat(); prunePics(); toast('Todos los chats borrados.'); });
 
 /* start */
 if (!WEB) brainKey = null;
@@ -1606,7 +1920,7 @@ renderAll(); settle();
 (window.requestIdleCallback || setTimeout)(() => { try { if (soundOn && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, { timeout: 4000 });
 if (crashed) toast(`La mente «Lista» no cupo en la memoria de ${THIS}. Ahora uso la «Rápida»; puedes cambiarla en Ajustes.`);
 // free what the old graphics-card motor downloaded and forget the old internet keys, once, while idle
-(window.requestIdleCallback || setTimeout)(() => cleanOld(), { timeout: 6000 });
+(window.requestIdleCallback || setTimeout)(() => { cleanOld(); checkArt(); prunePics(); }, { timeout: 6000 });
 // wake Aurora on open: from this device's copy after the first download, with no internet
 // Without Aurora on this device yet (say, after an update from the graphics-card version), the download waits for the
 // user's tap, so it never spends 500 MB of mobile data on its own; the tap's reload to use more cores carries on with it

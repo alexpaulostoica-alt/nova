@@ -92,8 +92,10 @@ body:not(.noside) .who{display:none}
 .turn.ai .av{margin-top:1px}
 .turn.ai .body,.turn.ai .acts{grid-column:2}
 .turn.ai .body{line-height:1.7;overflow-wrap:anywhere;padding-top:2px}
-body.busy .turn.ai.live .av{animation:ring 1.4s ease-in-out infinite}
-@keyframes ring{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 25%,transparent)}}
+.turn.ai .av{position:relative;isolation:isolate}
+/* while answering, a soft ring grows out of the avatar (transform and opacity only, so the graphics card does it alone) */
+body.busy .turn.ai.live .av::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:50%;background:var(--acc);animation:ring 1.4s ease-out infinite}
+@keyframes ring{from{transform:scale(1);opacity:.45}to{transform:scale(1.7);opacity:0}}
 .typing{display:inline-flex;gap:5px;padding:10px 0 4px}
 .typing i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:hop 1.1s ease-in-out infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
@@ -738,6 +740,7 @@ const gpuCheck = (async () => {
 let motor = navigator.gpu && load('motor') !== 'cpu' ? 'gpu' : 'cpu';
 const sizeOf = () => motor === 'cpu' ? AURORA.cpu.size : AURORA.size;
 let webllm = null, engine = null, engineId = null;   // the graphics-card motor
+let gpuWorker = null;                                // it runs in its own thread so the screen never freezes
 let W = null, wl = null, wlUrl = null;              // the processor motor
 let waking = null, ready = false, bootErr = null, bootDetail = '', loadPct = 0, lastLoad = null;
 let stored = null;                                   // is Aurora AI downloaded on this device? null: not checked yet
@@ -850,10 +853,16 @@ $('mSeg').onclick = e => { const b = e.target.closest('button'); if (b && !b.dis
 $('gSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; gTier = b.dataset.v; store('gtier', gTier); drawBrains(); S.attach(); };
 $('cSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cModel = b.dataset.v; store('cmodel', cModel); drawBrains(); S.attach(); };
 
+// progress arrives many times a second while downloading: draw it at most once per frame
+let loadRaf = 0;
 const setLoad = (p, text = '') => {
   if (brainKey !== 'aurora') return;
   lastLoad = [p, text];
-  const pct = loadPct = Math.max(0, Math.min(100, Math.round((p || 0) * 100)));
+  loadPct = Math.max(0, Math.min(100, Math.round((p || 0) * 100)));
+  if (!loadRaf) loadRaf = requestAnimationFrame(() => { loadRaf = 0; if (lastLoad && brainKey === 'aurora') drawLoad(...lastLoad); });
+};
+const drawLoad = (p, text) => {
+  const pct = loadPct;
   const dl = /Fetching/i.test(text), mb = /(\d+(?:\.\d+)?)\s*MB/i.exec(text);
   const what = dl ? 'Descargando' : /Loading/i.test(text) ? (motor === 'cpu' ? 'Cargándola' : 'Cargándola en la gráfica') : 'Preparando';
   bar.style.setProperty('--p', Math.max(pct, 2) + '%'); bar.classList.add('on');
@@ -866,8 +875,21 @@ const setLoad = (p, text = '') => {
     $('bootS').textContent = mb ? `${Math.round(+mb[1]).toLocaleString('es')} MB ${dl ? 'descargados. Solo pasa la primera vez.' : 'cargados.'}` : '';
   }
 };
-const settle = () => { bar.classList.remove('on'); $('state').textContent = ''; drawBrains(); sync(); };
-const dropGpu = () => { const e = engine; engine = null; engineId = null; if (e) Promise.resolve().then(() => e.unload()).catch(() => {}); };
+const settle = () => { if (loadRaf) { cancelAnimationFrame(loadRaf); loadRaf = 0; } bar.classList.remove('on'); $('state').textContent = ''; drawBrains(); sync(); };
+const dropGpu = () => {
+  const e = engine, w = gpuWorker; engine = null; engineId = null; gpuWorker = null;
+  if (e || w) Promise.resolve().then(() => e && e.unload()).catch(() => {}).then(() => w && w.terminate());
+};
+// the graphics-card motor in a worker thread: downloading, loading and answering no longer block the screen
+const WORKER_SRC = `import { WebWorkerMLCEngineHandler } from '${LIB}';\nconst h = new WebWorkerMLCEngineHandler();\nself.onmessage = m => h.onmessage(m);`;
+const workerEngine = (id, opts) => new Promise((ok, no) => {
+  let w;
+  try { w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })), { type: 'module' }); }
+  catch (e) { no(Object.assign(new Error('worker'), { noWorker: true })); return; }
+  gpuWorker = w;
+  w.addEventListener('error', e => { e.preventDefault(); no(Object.assign(new Error('worker: ' + (e.message || 'no arrancó')), { noWorker: true })); }, { once: true });
+  webllm.CreateWebWorkerMLCEngine(w, id, opts).then(ok, no);
+});
 const dropCpu = () => { const w = wl; wl = null; wlUrl = null; return w ? Promise.resolve().then(() => w.exit()).catch(() => {}) : Promise.resolve(); };
 const dropLocal = () => { dropGpu(); dropCpu(); waking = null; };
 const wakeGpu = async () => {
@@ -877,11 +899,23 @@ const wakeGpu = async () => {
   if (!id) throw Object.assign(new Error('nomodel'), { code: 'nomodel' });
   await dropCpu();
   if (!(engine && engineId === id)) {
-    if (engine) { try { await engine.unload(); } catch (e) {} engine = null; engineId = null; }
+    if (engine || gpuWorker) { const e = engine, w = gpuWorker; engine = null; engineId = null; gpuWorker = null; try { if (e) await e.unload(); } catch (x) {} if (w) w.terminate(); }
     // a phone may close the whole page while the brain goes into its graphics memory; this mark lets the next visit know
     const progress = r => { if (/Loading/i.test(r.text) && load('gputry') !== '1') store('gputry', '1'); setLoad(r.progress, r.text); };
-    try { engine = await webllm.CreateMLCEngine(id, { appConfig: appCfg(), initProgressCallback: progress }); }
-    finally { store('gputry', ''); }
+    const opts = { appConfig: appCfg(), initProgressCallback: progress };
+    try {
+      try { engine = await workerEngine(id, opts); }
+      catch (err) {
+        if (!(err && err.noWorker)) throw err;
+        // this browser cannot start the worker: run it here, as before
+        console.warn('Worker motor unavailable, using the page:', err);
+        if (gpuWorker) { gpuWorker.terminate(); gpuWorker = null; }
+        engine = await webllm.CreateMLCEngine(id, opts);
+      }
+    } catch (err) {
+      if (gpuWorker) { gpuWorker.terminate(); gpuWorker = null; }
+      throw err;
+    } finally { store('gputry', ''); }
     engineId = id;
   }
   return engine;
@@ -908,7 +942,10 @@ const wakeCpu = async () => {
   await dropCpu();
   const w = new W.Wllama({ default: WWASM }, { allowOffline: true, suppressNativeLog: true, logger: W.LoggerWithoutDebug });
   try { w.setCompat('default'); } catch (e) {}   // a build Safari can run
-  await w.loadModelFromUrl(AURORA.cpu.url, { n_ctx: 4096, n_gpu_layers: 0, progressCallback: ({ loaded, total }) => setLoad(total ? loaded / total * .98 : 0, `Fetching ${Math.round(loaded / 1e6)} MB`) });
+  // half the cores (up to 8); on phones one fewer, so the screen keeps a fast core for itself
+  const cores = navigator.hardwareConcurrency || 2;
+  const threads = Math.max(1, Math.min(8, Math.floor(cores / 2)) - (PHONE ? 1 : 0));
+  await w.loadModelFromUrl(AURORA.cpu.url, { n_ctx: 4096, n_gpu_layers: 0, n_threads: threads, progressCallback: ({ loaded, total }) => setLoad(total ? loaded / total * .98 : 0, `Fetching ${Math.round(loaded / 1e6)} MB`) });
   setLoad(1, 'Loading');
   wl = w; wlUrl = AURORA.cpu.url;
   return w;
@@ -1280,7 +1317,7 @@ const setBusy = b => {
   sync();
 };
 /* «Pensar más»: Qwen3 models reason first (hidden), and Claude spends more effort */
-let thinkOn = load('think') ? load('think') === '1' : !PHONE;
+let thinkOn = load('think') === '1';   // off unless chosen: answers start straight away
 const applyThink = () => { $('thinkChip').hidden = !thinkOn; $('mThink').setAttribute('aria-checked', thinkOn); sync(); };
 $('mThink').onclick = () => { thinkOn = !thinkOn; store('think', thinkOn ? '1' : '0'); applyThink(); closePop(true); S.open(); };
 $('thinkChip').onclick = () => { thinkOn = false; store('think', '0'); applyThink(); S.close(); };
@@ -1519,6 +1556,8 @@ if (crashed) { motor = 'cpu'; store('motor', 'cpu'); store('gputry', ''); }
 sndBtn.setAttribute('aria-checked', soundOn);
 applyTheme(); applyPal(); applyAnim(); applyName(); applyThink(); applySide(); renderMem(); drawChats();
 renderAll(); settle();
+// starting the sound system takes a moment: do it while idle, not on the first message
+(window.requestIdleCallback || setTimeout)(() => { try { if (soundOn && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, { timeout: 4000 });
 if (crashed) toast(`La última vez la gráfica de ${THIS} se colgó. Ahora uso el procesador: más lento, pero funciona.`);
 // wake Aurora on open: from the browser's copy after the first download
 if (brainKey === 'aurora') wake().catch(() => {});

@@ -2,7 +2,7 @@
 // The app itself is fetched fresh when online (so updates arrive) and from the copy when offline.
 // Versioned libraries from jsDelivr never change, so they are kept after the first download.
 // Everything else (Claude, the brain downloads, which the app stores itself) goes straight to the network.
-const CACHE = 'nova-v1';
+const CACHE = 'nova-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -83,10 +83,14 @@ body:not(.noside) .who{display:none}
 
 /* the conversation */
 #log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:30px;padding:12px 0 36px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
-.turn{width:100%;max-width:800px;margin:0 auto;padding:0 24px;animation:up .4s var(--out) both}
+.turn{width:100%;max-width:800px;margin:0 auto;padding:0 24px;animation:up .4s var(--out) backwards}
+/* entrance animations use 'backwards': once they end nothing stays attached to the message.
+   Messages out of view are not drawn at all, so long chats stay light. */
+.turn:not(.live):not(:nth-last-child(-n+8)){content-visibility:auto;contain-intrinsic-size:auto 160px}
+.turn.old,.turn.old .bubble{animation:none}
 @keyframes up{from{opacity:0;transform:translateY(8px)}}
 .turn.me{display:flex;justify-content:flex-end}
-.bubble{max-width:72%;background:var(--acc);color:#fff;border-radius:20px 20px 6px 20px;padding:9px 16px;white-space:pre-wrap;overflow-wrap:anywhere;transform-origin:100% 100%;animation:rise .55s var(--spring) both}
+.bubble{max-width:72%;background:var(--acc);color:#fff;border-radius:20px 20px 6px 20px;padding:9px 16px;white-space:pre-wrap;overflow-wrap:anywhere;transform-origin:100% 100%;animation:rise .55s var(--spring) backwards}
 @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.92)}}
 .turn.ai{display:grid;grid-template-columns:30px 1fr;gap:0 14px;align-items:start}
 .turn.ai .av{margin-top:1px}
@@ -116,7 +120,7 @@ body.busy .turn.ai.live .av::after{content:'';position:absolute;inset:0;z-index:
 .cpy svg{width:14px;height:14px}
 .code pre{margin:0;padding:10px 16px 16px;overflow-x:auto;font:14px/1.6 var(--mono)}
 .code pre code{background:none;padding:0;font-size:inherit;border-radius:0}
-.body .fresh{animation:fade .5s var(--out) both}
+.body .fresh{animation:fade .5s var(--out) backwards}
 @keyframes fade{from{opacity:0}}
 .acts{display:flex;gap:2px;margin:6px 0 0 -8px;opacity:0;transition:opacity .2s}
 .turn.ai:hover .acts,.turn.ai.last .acts,.acts:focus-within{opacity:1}
@@ -137,14 +141,14 @@ body.busy .turn.ai.live .av::after{content:'';position:absolute;inset:0;z-index:
 .memnote svg{width:15px;height:15px}
 
 /* the empty chat: a greeting, or the brain to choose, or the brain being installed */
-.hello{width:100%;max-width:800px;margin:auto;padding:0 24px;text-align:center;animation:up .5s var(--out) both}
+.hello{width:100%;max-width:800px;margin:auto;padding:0 24px;text-align:center;animation:up .5s var(--out) backwards}
 .hello h1{margin:0;font-size:32px;font-weight:700;line-height:1.2;letter-spacing:-.02em}
 .hello .hi{display:inline-flex;align-items:center;gap:10px;margin-bottom:12px;font-size:17px;font-weight:600;color:var(--acc)}
 .hello .hi .av{width:34px;height:34px;font-size:15px}
 .hello .sub{margin:10px auto 0;color:var(--soft);font-size:15px;max-width:50ch;line-height:1.55}
 .hello .err{margin:12px auto 0;max-width:52ch}
 .cards{display:grid;gap:8px;max-width:540px;margin:26px auto 0;text-align:left}
-.card3{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;padding:14px 16px;border:1px solid var(--line2);border-radius:16px;text-align:left;transition:background .2s;animation:up .5s var(--out) both}
+.card3{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;padding:14px 16px;border:1px solid var(--line2);border-radius:16px;text-align:left;transition:background .2s;animation:up .5s var(--out) backwards}
 .card3:hover{background:var(--hover)}
 .card3 b{font-weight:600;font-size:15.5px}
 .card3 span{grid-column:1;font-size:14px;color:var(--soft);line-height:1.45}
@@ -170,7 +174,7 @@ body.busy .turn.ai.live .av::after{content:'';position:absolute;inset:0;z-index:
 .composer.two{grid-template-areas:"text text text text" "plus chip . send"}
 .plus{grid-area:plus}.send{grid-area:send}.chip{grid-area:chip}
 :root[data-theme=light] .composer:not(:focus-within){box-shadow:0 0 0 1px var(--line2),0 4px 18px rgba(16,24,40,.05)}
-#inp{grid-area:text;background:none;border:0;outline:0;resize:none;font-size:16px;line-height:1.5;padding:6px 4px;max-height:208px;display:block;width:100%;color:var(--ink)}
+#inp{grid-area:text;background:none;border:0;outline:0;resize:none;font-size:16px;line-height:1.5;padding:6px 4px;max-height:208px;display:block;width:100%;color:var(--ink);field-sizing:content;min-height:36px}
 .composer.two #inp{padding:4px 8px}
 #inp::placeholder{color:var(--mute)}
 .circ{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .2s,opacity .2s,transform .2s var(--out)}
@@ -188,7 +192,7 @@ body.busy .turn.ai.live .av::after{content:'';position:absolute;inset:0;z-index:
 .chip .cx{width:14px;height:14px;opacity:.8}
 /* suggestions: small cards, two by two */
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-.chipx{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:var(--field);font-size:13.5px;color:var(--soft);line-height:1.4;transition:border-color .2s,transform .3s var(--spring),background .2s;animation:up .5s var(--out) both}
+.chipx{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:var(--field);font-size:13.5px;color:var(--soft);line-height:1.4;transition:border-color .2s,transform .3s var(--spring),background .2s;animation:up .5s var(--out) backwards}
 .chipx b{color:var(--ink);font-weight:600;font-size:14px}
 .chipx:hover{border-color:color-mix(in srgb,var(--acc) 60%,transparent);transform:translateY(-2px)}
 .chipx:active{transform:scale(.97)}
@@ -267,7 +271,7 @@ textarea.inp{height:auto;padding:10px 12px;resize:vertical;line-height:1.5;min-h
 .mems{list-style:none;margin:10px 0 0;padding:0}
 .mems li{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}
 .mems li span{flex:1;padding-top:5px}
-.mems li.in{animation:up .35s var(--out) both}
+.mems li.in{animation:up .35s var(--out) backwards}
 .mems li.out{animation:gone .25s var(--out) forwards}
 @keyframes gone{to{opacity:0;transform:translateX(12px)}}
 .mems:empty::before{content:"Todavía no recuerda nada de ti. Cuéntale cosas en el chat o añádelas aquí.";display:block;padding:12px 0;font-size:14px;color:var(--mute)}
@@ -1181,6 +1185,11 @@ const md = t => esc(t).split(/```/).map((p, i) => {
 }).join('');
 const near = () => log.scrollHeight - log.scrollTop - log.clientHeight < 140;
 const bottom = smooth => requestAnimationFrame(() => log.scrollTo({ top: log.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
+// messages out of view are only measured once they come into view, so keep going down until the end stays put
+const toEnd = (n = 12, last = -1) => {
+  log.scrollTop = log.scrollHeight;
+  requestAnimationFrame(() => { const h = log.scrollHeight; if (n && (h !== last || h - log.scrollTop - log.clientHeight > 2)) toEnd(n - 1, h); });
+};
 const add = (role, html, smooth = true) => {
   if (main.classList.contains('empty')) { main.classList.remove('empty'); log.innerHTML = ''; }
   const d = document.createElement('div');
@@ -1212,8 +1221,11 @@ log.addEventListener('click', e => {
   else ask({ regen: true });
 });
 const toB = $('toBottom');
-log.addEventListener('scroll', () => toB.classList.toggle('show', !main.classList.contains('empty') && !near()), { passive: true });
-toB.onclick = () => bottom(true);
+let scrollRaf = 0;
+log.addEventListener('scroll', () => {
+  if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; toB.classList.toggle('show', !main.classList.contains('empty') && !near()); });
+}, { passive: true });
+toB.onclick = () => { bottom(true); setTimeout(() => toEnd(), 450); };
 
 const IDEAS = [
   ['Explícame algo', 'cómo funcionan los agujeros negros', 'Explícame cómo funcionan los agujeros negros, fácil de entender.'],
@@ -1287,20 +1299,24 @@ const renderAll = () => {
     if (m.role === 'user') add('user', esc(m.text), false);
     else finishTurn(add('assistant', md(m.text || ''), false), m.text);
   });
-  markLast(); bottom(false); sync();
+  // an old chat appears at once: animating every message together is what made opening chats stutter
+  log.querySelectorAll('.turn').forEach(t => t.classList.add('old'));
+  markLast(); requestAnimationFrame(() => toEnd()); sync();
 };
 
 /* composer */
 let longText = false;
+const AUTOSIZE = window.CSS && CSS.supports('field-sizing', 'content');   // the box grows by itself, no measuring per key
 const sync = () => {
   if (!inp.value) longText = false;
-  inp.style.height = 'auto';
-  if (inp.scrollHeight > 48 || inp.value.includes('\n')) longText = true;   // stays two rows until the box is emptied, so it never flickers
+  // stays two rows until the box is emptied, so it never flickers; once long, nothing is measured again
+  if (!longText && inp.value) longText = inp.value.includes('\n') || (AUTOSIZE ? inp.offsetHeight > 48 : (inp.style.height = 'auto', inp.scrollHeight > 48));
   $('form').classList.toggle('two', longText || thinkOn);
-  inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 208) + 'px';
+  if (!AUTOSIZE) { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 208) + 'px'; }
   const need = !brainKey ? 'Elige primero un cerebro' : onClaude() && !claudeKey ? 'Conecta tu clave de Claude' : onGemini() && !geminiKey ? 'Conecta tu clave de Gemini' : '';
   send.disabled = !busy && (!inp.value.trim() || !!need);
-  inp.placeholder = need || `Escribe a ${aiName}…`;
+  const ph = need || `Escribe a ${aiName}…`;
+  if (inp.placeholder !== ph) inp.placeholder = ph;
   $('chips').hidden = !(main.classList.contains('empty') && ready && !need);
   $('share').hidden = !msgs.length;
 };

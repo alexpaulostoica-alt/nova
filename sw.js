@@ -4,7 +4,7 @@
 // Everything else (Claude, the brain downloads, which the app stores itself) goes straight to the network.
 // The page itself gets two headers that let it share memory between threads, so Aurora AI on the processor
 // can use several cores at once ('credentialless' keeps libraries and downloads from other sites working).
-const CACHE = 'nova-v6';
+const CACHE = 'nova-v7';
 const isolated = res => {
   if (!res || !res.status) return res;
   const h = new Headers(res.headers);
